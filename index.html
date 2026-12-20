@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>App Factory — Patch &amp; AI Memory</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #172033;
+      --border: #1f2937;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --cyan: #22d3ee;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+      --term-bg: #050914;
+      --nav-bg: rgba(11, 17, 32, 0.94);
+    }
+    body.daylight {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --card2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --cyan: #0284c7;
+      --green: #059669;
+      --amber: #d97706;
+      --red: #e11d48;
+      --term-bg: #0f172a;
+      --nav-bg: rgba(255, 255, 255, 0.96);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      letter-spacing: 0.03em;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.busy { background: var(--amber); animation: pulse 1.1s infinite; }
+    .dot.err { background: var(--red); }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .kpi-val { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .chip.ok { border-color: rgba(16, 185, 129, 0.45); color: var(--green); }
+    .chip.cyan { border-color: rgba(34, 211, 238, 0.4); color: var(--cyan); }
+    .chip.warn { border-color: rgba(245, 158, 11, 0.5); color: var(--amber); }
+    .chip.err { border-color: rgba(244, 63, 94, 0.5); color: var(--red); }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .badge.err { background: rgba(244, 63, 94, 0.18); color: var(--red); }
+    .badge.info { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn {
+      min-height: 40px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn.cyan { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Progress & Stepper */
+    .progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .stage-label { font-size: 14px; font-weight: 700; line-height: 1.3; }
+    .patch-meta { font-size: 12px; color: var(--muted); margin-top: 3px; word-break: break-word; }
+    .pct-big { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+    .pct-big.live { color: var(--green); }
+    .pct-big.running { color: var(--cyan); }
+    .pct-big.error { color: var(--red); }
+    .bar-track {
+      height: 12px;
+      background: var(--card2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.45s ease;
+    }
+    .bar-fill.live { background: linear-gradient(90deg, #059669, #34d399); }
+    .bar-fill.error { background: linear-gradient(90deg, #e11d48, #fb7185); }
+
+    .steps-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .step-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .step-chip.done { color: var(--green); border-color: rgba(16, 185, 129, 0.4); }
+    .step-chip.active { color: var(--cyan); border-color: var(--cyan); }
+    .step-chip.fail { color: var(--red); border-color: var(--red); }
+
+    /* Live Terminal */
+    .terminal-wrap {
+      background: var(--term-bg);
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .term-dots { display: flex; align-items: center; gap: 5px; }
+    .term-dots span { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .term-actions { display: flex; gap: 6px; }
+    .term-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .terminal-body {
+      height: 220px;
+      overflow-y: auto;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    .log-line { margin-bottom: 4px; word-break: break-word; }
+    .log-ts { color: #64748b; margin-right: 6px; }
+    .tag-DRIVE { color: #38bdf8; font-weight: 700; }
+    .tag-BRIDGE { color: #f97316; font-weight: 700; }
+    .tag-RUNNER { color: #a78bfa; font-weight: 700; }
+    .tag-PAGES { color: #22d3ee; font-weight: 700; }
+    .tag-WEBHOOK { color: #34d399; font-weight: 700; }
+    .tag-ERROR { color: #fb7185; font-weight: 700; }
+    .tag-SYSTEM { color: #94a3b8; font-weight: 700; }
+
+    /* Lists & Fleet Grid */
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .app-card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .app-name { font-size: 14px; font-weight: 800; }
+    .app-desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+    .app-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+
+    .item-list { display: flex; flex-direction: column; gap: 8px; }
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+    }
+    .item-main { min-width: 0; }
+    .item-name { font-size: 13px; font-weight: 700; word-break: break-word; }
+    .item-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.12);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .alert-box.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      gap: 6px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn .nav-ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active {
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>App Factory</h1>
+      <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
+    </div>
+    <div class="header-actions">
+      <div class="pill" id="status-pill"><span class="dot" id="status-dot"></span><span id="status-text">SETUP</span></div>
+      <button class="icon-btn" id="btn-theme" title="Toggle Daylight Mode" aria-label="Toggle Daylight Mode">☀</button>
+      <button class="icon-btn" id="btn-settings" title="Connection Settings" aria-label="Connection Settings">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: APP FACTORY -->
+    <section class="tab-pane active" id="tab-factory">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Cloud Run Backend</h2>
+          <span id="cr-badge" class="badge info">CHECKING</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-val" id="cr-status">—</div><div class="kpi-lbl">API Health</div></div>
+          <div class="kpi"><div class="kpi-val" id="cr-workers">—</div><div class="kpi-lbl">Workers</div></div>
+          <div class="kpi"><div class="kpi-val" id="fleet-count">8</div><div class="kpi-lbl">Pages Apps</div></div>
+        </div>
+        <div class="chip-row" id="cr-engines"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">GitHub Pages Fleet</h2>
+          <button class="btn" id="btn-refresh-fleet" style="min-height:32px;padding:0 10px;">↻ Sync</button>
+        </div>
+        <div class="fleet-grid" id="fleet-grid">
+          <div class="item-sub">Loading public GitHub Pages apps...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PATCH HANDLER -->
+    <section class="tab-pane" id="tab-patch">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Live Push Completion</h2>
+          <span id="last-sync" style="font-size:11px;color:var(--muted);">—</span>
+        </div>
+        <div class="progress-top">
+          <div style="min-width:0;">
+            <div class="stage-label" id="stage-label">Connect your AI Memory App token to start monitoring</div>
+            <div class="patch-meta" id="patch-meta">Tap ⚙ to enter APP_API_TOKEN</div>
+          </div>
+          <div class="pct-big" id="pct-value">0%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+        <div class="steps-grid" id="steps-grid"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-poll-now">⚡ Poll Drive Now</button>
+          <button class="btn" id="btn-refresh-patch">↻ Refresh</button>
+          <a class="btn" id="btn-run-link" href="#" target="_blank" rel="noopener" style="display:none;">Runner Log ↗</a>
+          <a class="btn" id="btn-pages-link" href="#" target="_blank" rel="noopener" style="display:none;">Live App ↗</a>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px;">
+        <div class="terminal-wrap">
+          <div class="terminal-bar">
+            <div class="term-dots">
+              <span style="background:#f43f5e;"></span>
+              <span style="background:#f59e0b;"></span>
+              <span style="background:#10b981;"></span>
+              <span style="margin-left:6px;font-weight:800;color:#cbd5e1;">LIVE PIPELINE TERMINAL</span>
+            </div>
+            <div class="term-actions">
+              <button class="term-btn" id="btn-pause-log">Pause</button>
+              <button class="term-btn" id="btn-clear-log">Clear</button>
+            </div>
+          </div>
+          <div class="terminal-body" id="terminal-body"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Patch Queue &amp; Repo Health</h2>
+          <span id="pending-count" class="badge ok">0 Pending</span>
+        </div>
+        <div class="item-list" id="repo-list">
+          <div class="item-sub">Waiting for connection...</div>
+        </div>
+        <div class="btn-row">
+          <a class="btn" href="https://drive.google.com/drive/folders/1A6uPBog2Rj3V79Ym7XEp1ab2C4XdYxHl" target="_blank" rel="noopener">Open PatchUpdates Drive ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI MEMORY -->
+    <section class="tab-pane" id="tab-memory">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">GSS Catalog &amp; Pipeline</h2>
+          <span id="mem-sync" style="font-size:11px;color:var(--muted);">—</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-val" id="gss-total">—</div><div class="kpi-lbl">Tracked Models</div></div>
+          <div class="kpi"><div class="kpi-val" id="gss-contour">—</div><div class="kpi-lbl">Pending Contour</div></div>
+          <div class="kpi"><div class="kpi-val" id="gss-hull">—</div><div class="kpi-lbl">Pending Hull</div></div>
+        </div>
+        <div class="chip-row" id="gss-fidelity"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">System Change-Log &amp; Alerts</h2>
+          <button class="btn" id="btn-refresh-mem" style="min-height:32px;padding:0 10px;">↻ Reload</button>
+        </div>
+        <div class="item-list" id="changelog-list">
+          <div class="item-sub">Connect token to load AI Memory operational state...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">AI Memory Operations</h2>
+          <span class="badge info">POST API</span>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn cyan" data-op="generateProjectStatusReport" data-label="Refresh Status Snapshot">↻ Refresh Snapshot</button>
+          <button class="btn" data-op="runHygieneSweep" data-label="Run Hygiene Sweep">🧹 Hygiene Sweep</button>
+          <button class="btn" data-op="buildTopicPackages" data-label="Build Topic Packages">📦 Topic Packages</button>
+          <button class="btn" data-op="rebuildCatalog" data-label="Rebuild GSS Catalog">🗂 Rebuild Catalog</button>
+          <a class="btn" id="btn-native-ui" href="https://script.google.com/macros/s/AKfycbypnDPz0SVEkMsBnmCAh9attf9o-Q2mFxIA56w3bDXBU6smdZmYshJYPjve9f3zVRg0/exec?action=ui" target="_blank" rel="noopener">Native AI Memory UI ↗</a>
+        </div>
+        <div id="op-feedback" class="item-sub" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-btn active" data-tab="tab-factory"><span class="nav-ico">🏭</span><span>App Factory</span></button>
+    <button class="nav-btn" data-tab="tab-patch"><span class="nav-ico">⚡</span><span>Patch Handler</span></button>
+    <button class="nav-btn" data-tab="tab-memory"><span class="nav-ico">🧠</span><span>AI Memory</span></button>
+  </nav>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-label="Connection Settings">
+    <div class="modal-box">
+      <h3 style="margin:0 0 12px;font-size:15px;font-weight:800;">AI Memory App Connection</h3>
+      <div class="field">
+        <label for="inp-url">AI Memory App Web App (/exec) URL</label>
+        <input id="inp-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label for="inp-token">APP_API_TOKEN (saved locally on device)</label>
+        <input id="inp-token" type="password" placeholder="Paste your APP_API_TOKEN" autocomplete="off" />
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button class="btn" id="btn-cancel-settings">Cancel</button>
+        <button class="btn primary" id="btn-save-settings">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbypnDPz0SVEkMsBnmCAh9attf9o-Q2mFxIA56w3bDXBU6smdZmYshJYPjve9f3zVRg0/exec';
+    const DEFAULT_OWNER = 'distantvision85-svg';
+    const KNOWN_APPS = [
+      'Insulation-Pro', 'Aegis-Paws', 'Distant-Vision-Global',
+      'BC-Agate-Explorer', 'Bead-Wizard', 'RockID-Pro',
+      'MultiAxis-Cam', 'gun-smith-studio', 'App-Factory'
+    ];
+    const LS_URL = 'af_exec_url';
+    const LS_TOKEN = 'af_api_token';
+    const LS_THEME = 'af_daylight';
+
+    let pollTimer = null;
+    let paused = false;
+    let lastErrorIndex = { repos: {} };
+    const seenKeys = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function getConfig() {
+      return {
+        url: localStorage.getItem(LS_URL) || DEFAULT_EXEC_URL,
+        token: localStorage.getItem(LS_TOKEN) || ''
+      };
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fmtTime(iso) {
+      try {
+        const d = iso ? new Date(iso) : new Date();
+        return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch { return '--:--:--'; }
+    }
+
+    function fmtRel(iso) {
+      if (!iso) return '—';
+      const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+      if (sec < 60) return sec + 's ago';
+      if (sec < 3600) return Math.round(sec / 60) + 'm ago';
+      if (sec < 86400) return Math.round(sec / 3600) + 'h ago';
+      return Math.round(sec / 86400) + 'd ago';
+    }
+
+    function setPill(cls, text) {
+      $('status-dot').className = 'dot ' + cls;
+      $('status-text').textContent = text;
+    }
+
+    function appendTerminal(tag, msg, ts, dedupeKey) {
+      if (dedupeKey) {
+        if (seenKeys.has(dedupeKey)) return;
+        seenKeys.add(dedupeKey);
+      }
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      const tsSpan = document.createElement('span');
+      tsSpan.className = 'log-ts';
+      tsSpan.textContent = '[' + fmtTime(ts) + ']';
+      const tagSpan = document.createElement('span');
+      tagSpan.className = 'tag-' + (tag || 'SYSTEM');
+      tagSpan.textContent = '[' + (tag || 'SYSTEM') + '] ';
+      line.append(tsSpan, tagSpan, document.createTextNode(msg));
+      const body = $('terminal-body');
+      body.appendChild(line);
+      while (body.childNodes.length > 200) body.removeChild(body.firstChild);
+      if (!paused) body.scrollTop = body.scrollHeight;
+    }
+
+    // Tab switching
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === target));
+      });
+    });
+
+    // Fleet loader (GitHub public API)
+    async function loadFleet() {
+      const grid = $('fleet-grid');
+      try {
+        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=30&sort=updated');
+        let repos = res.ok ? await res.json() : [];
+        if (!Array.isArray(repos) || !repos.length) {
+          repos = KNOWN_APPS.map((name) => ({ name, description: 'GitHub Pages app', pushed_at: '', has_pages: true }));
+        }
+        const pagesRepos = repos.filter((r) => r.has_pages || KNOWN_APPS.includes(r.name));
+        $('fleet-count').textContent = String(pagesRepos.length);
+        grid.innerHTML = '';
+        pagesRepos.forEach((r) => {
+          const idx = (lastErrorIndex.repos || {})[r.name];
+          const badgeCls = idx ? (idx.status === 'RESOLVED' ? 'ok' : 'err') : 'info';
+          const badgeTxt = idx ? (idx.version || idx.status) : 'LIVE';
+          const pagesUrl = 'https://' + DEFAULT_OWNER + '.github.io/' + encodeURIComponent(r.name) + '/';
+          const repoUrl = 'https://github.com/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name);
+          const card = document.createElement('div');
+          card.className = 'app-card';
+          card.innerHTML =
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                '<div class="app-name">' + escapeHtml(r.name) + '</div>' +
+                '<span class="badge ' + badgeCls + '">' + escapeHtml(badgeTxt) + '</span>' +
+              '</div>' +
+              '<div class="app-desc" style="margin-top:4px;">' + escapeHtml(r.description || 'GitHub Pages web application') + '</div>' +
+            '</div>' +
+            '<div class="app-meta"><span>Updated ' + fmtRel(r.pushed_at) + '</span></div>' +
+            '<div class="btn-row" style="margin-top:2px;">' +
+              '<a class="btn primary" style="flex:1;min-height:34px;" href="' + pagesUrl + '" target="_blank" rel="noopener">Open ↗</a>' +
+              '<a class="btn" style="min-height:34px;padding:0 10px;" href="' + repoUrl + '" target="_blank" rel="noopener">Repo</a>' +
+            '</div>';
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        grid.innerHTML = '<div class="item-sub">Could not reach GitHub API right now.</div>';
+      }
+    }
+
+    async function fetchPublicPagesRun(owner, repoName) {
+      if (!owner || !repoName) return null;
+      try {
+        const res = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repoName) + '/actions/runs?per_page=1');
+        if (!res.ok) return null;
+        const json = await res.json();
+        const r = (json.workflow_runs || [])[0];
+        if (!r) return null;
+        return {
+          id: r.id,
+          name: r.name,
+          status: r.status,
+          conclusion: r.conclusion,
+          head_sha: r.head_sha ? r.head_sha.slice(0, 7) : '',
+          updated_at: r.updated_at,
+          html_url: r.html_url
+        };
+      } catch { return null; }
+    }
+
+    async function normalizePatchPayload(raw) {
+      if (raw && raw.pipeline) return raw;
+      const owner = (raw && raw.owner) || DEFAULT_OWNER;
+      const errorIndex = (raw && (raw.error_index || raw.errorIndex)) || { updated_at: '', repos: {} };
+      const pending = (raw && (raw.pending || raw.pendingPatches)) || [];
+      const inflight = (raw && raw.inflight) || [];
+      const repos = errorIndex.repos || {};
+
+      let targetRepo = '';
+      let latestRepo = null;
+      let latestTs = '';
+      for (const name of Object.keys(repos)) {
+        const r = repos[name];
+        if (r && (r.updated_at || '') >= latestTs) {
+          latestTs = r.updated_at || '';
+          targetRepo = name;
+          latestRepo = r;
+        }
+      }
+
+      const pagesRun = targetRepo ? await fetchPublicPagesRun(owner, targetRepo) : null;
+      const pagesUrl = targetRepo ? ('https://' + owner + '.github.io/' + targetRepo + '/') : '';
+      const hasOpenErr = Object.keys(repos).some((k) => repos[k] && repos[k].status && repos[k].status !== 'RESOLVED');
+
+      let state = 'idle';
+      let percent = latestRepo ? 100 : 0;
+      let stage = latestRepo
+        ? ('Live: ' + targetRepo + ' (' + (latestRepo.version || latestRepo.patch_name || 'OK') + ')')
+        : 'Idle — watching PatchUpdates';
+      let patchName = (pending[0] && (pending[0].name || pending[0])) || (latestRepo && latestRepo.patch_name) || '';
+      let runUrl = (pagesRun && pagesRun.html_url) || (latestRepo && latestRepo.run_url) || '';
+
+      const step1 = { number: 1, name: 'Drive Trigger', status: raw.triggerInstalled === false ? 'queued' : 'completed', conclusion: raw.triggerInstalled === false ? 'failure' : 'success' };
+      const step2 = { number: 2, name: 'Queue Patch', status: 'queued', conclusion: null };
+      const step3 = { number: 3, name: 'Cloud Runner QA', status: 'queued', conclusion: null };
+      const step4 = { number: 4, name: 'GitHub Pages Deploy', status: 'queued', conclusion: null };
+      const step5 = { number: 5, name: 'Webhook & Archive', status: 'queued', conclusion: null };
+
+      if (inflight.length > 0) {
+        state = 'running';
+        const startedMs = (inflight[0] && inflight[0].timestamp) ? Number(inflight[0].timestamp) : Date.now();
+        const elapsedSec = Math.max(0, Math.round((Date.now() - startedMs) / 1000));
+        percent = Math.min(82, 30 + Math.round(elapsedSec * 0.75));
+        stage = 'Running cloud patch QA & push (' + elapsedSec + 's)...';
+        step2.status = 'completed'; step2.conclusion = 'success';
+        step3.status = 'in_progress';
+      } else if (pending.length > 0) {
+        state = 'queued';
+        percent = 15;
+        stage = 'Detected in PatchUpdates (awaiting poller)';
+        step2.status = 'in_progress';
+      } else if (pagesRun && (pagesRun.status === 'queued' || pagesRun.status === 'in_progress')) {
+        state = 'deploying';
+        percent = pagesRun.status === 'queued' ? 90 : 96;
+        stage = 'Deploying ' + targetRepo + ' to GitHub Pages...';
+        step2.status = 'completed'; step2.conclusion = 'success';
+        step3.status = 'completed'; step3.conclusion = 'success';
+        step4.status = 'in_progress';
+      } else if (hasOpenErr) {
+        state = 'error';
+        percent = 100;
+        const badName = Object.keys(repos).find((k) => repos[k] && repos[k].status !== 'RESOLVED');
+        const bad = repos[badName];
+        stage = 'Error: ' + badName + ' (' + (bad.error_code || bad.status) + ')';
+        patchName = bad.patch_name || patchName;
+        runUrl = bad.run_url || runUrl;
+        step2.status = 'completed'; step2.conclusion = 'success';
+        step3.status = 'completed'; step3.conclusion = 'failure';
+      } else if (latestRepo) {
+        step2.status = 'completed'; step2.conclusion = 'success';
+        step3.status = 'completed'; step3.conclusion = 'success';
+        step4.status = 'completed'; step4.conclusion = (pagesRun && pagesRun.conclusion === 'failure') ? 'failure' : 'success';
+        step5.status = 'completed'; step5.conclusion = 'success';
+      }
+
+      const events = [
+        {
+          ts: new Date().toISOString(),
+          tag: raw.triggerInstalled ? 'BRIDGE' : 'ERROR',
+          msg: raw.triggerInstalled
+            ? 'SmartPatchBridge 1-min trigger active (In-flight: ' + inflight.length + ', Pending: ' + pending.length + ')'
+            : 'SmartPatchBridge trigger NOT installed'
+        }
+      ];
+      if (latestRepo) {
+        events.push({
+          ts: latestRepo.updated_at || new Date().toISOString(),
+          tag: latestRepo.status === 'RESOLVED' ? 'WEBHOOK' : 'ERROR',
+          msg: targetRepo + ' ' + (latestRepo.version || '') + ' -> ' + latestRepo.status + ' (' + (latestRepo.patch_name || '') + ')'
+        });
+      }
+
+      return {
+        ok: Boolean(raw && raw.ok),
+        server_time: new Date().toISOString(),
+        pipeline: { state, percent, stage, patch_name: patchName, target_repo: targetRepo, run_url: runUrl, pages_url: pagesUrl },
+        pending,
+        runner_steps: [step1, step2, step3, step4, step5],
+        pages_run: pagesRun,
+        error_index: errorIndex,
+        events
+      };
+    }
+
+    function renderPatchSnapshot(data) {
+      lastErrorIndex = data.error_index || { repos: {} };
+      const p = data.pipeline || { state: 'idle', percent: 0, stage: 'Idle' };
+      const active = p.state === 'running' || p.state === 'queued' || p.state === 'deploying';
+
+      if (p.state === 'error') setPill('err', 'ERROR');
+      else if (active) setPill('busy', p.percent + '%');
+      else setPill('live', 'ONLINE');
+
+      $('last-sync').textContent = 'Synced ' + fmtTime(data.server_time);
+      $('poll-meta').textContent = active ? 'Active Push • Fast Poll (4s)' : 'Fleet • Patch Pipeline • AI Memory';
+
+      const pctEl = $('pct-value');
+      pctEl.textContent = p.percent + '%';
+      pctEl.className = 'pct-big ' + (p.state === 'error' ? 'error' : active ? 'running' : 'live');
+      const fillEl = $('bar-fill');
+      fillEl.style.width = Math.max(0, Math.min(100, p.percent)) + '%';
+      fillEl.className = 'bar-fill ' + (p.state === 'error' ? 'error' : active ? '' : 'live');
+
+      $('stage-label').textContent = p.stage || 'Idle';
+      $('patch-meta').textContent = [p.target_repo, p.patch_name].filter(Boolean).join(' • ') || 'Watching PatchUpdates';
+
+      const runBtn = $('btn-run-link');
+      if (p.run_url) { runBtn.href = p.run_url; runBtn.style.display = 'inline-flex'; }
+      else runBtn.style.display = 'none';
+
+      const pagesBtn = $('btn-pages-link');
+      if (p.pages_url) { pagesBtn.href = p.pages_url; pagesBtn.style.display = 'inline-flex'; }
+      else pagesBtn.style.display = 'none';
+
+      const grid = $('steps-grid');
+      grid.innerHTML = '';
+      (data.runner_steps || []).forEach((s) => {
+        const chip = document.createElement('span');
+        let cls = 'step-chip';
+        let icon = '○';
+        if (s.conclusion === 'failure') { cls += ' fail'; icon = '✕'; }
+        else if (s.status === 'completed') { cls += ' done'; icon = '✓'; }
+        else if (s.status === 'in_progress') { cls += ' active'; icon = '●'; }
+        chip.className = cls;
+        chip.textContent = icon + ' ' + s.name;
+        grid.appendChild(chip);
+
+        if (s.status === 'in_progress' || s.status === 'completed') {
+          appendTerminal(
+            s.conclusion === 'failure' ? 'ERROR' : 'RUNNER',
+            'Step ' + s.number + ': ' + s.name + ' (' + (s.conclusion || s.status) + ')',
+            s.completed_at || s.started_at,
+            'step-' + s.number + '-' + s.status + '-' + (s.conclusion || '')
+          );
+        }
+      });
+
+      (data.events || []).forEach((ev) => {
+        appendTerminal(ev.tag, ev.msg, ev.ts, 'ev-' + ev.tag + '-' + ev.msg);
+      });
+
+      if (data.pages_run) {
+        const pr = data.pages_run;
+        appendTerminal(
+          pr.conclusion === 'failure' ? 'ERROR' : 'PAGES',
+          (p.target_repo || 'App') + ' Pages (' + (pr.head_sha || '') + '): ' + (pr.conclusion || pr.status),
+          pr.updated_at,
+          'pages-' + pr.id + '-' + pr.status + '-' + (pr.conclusion || '')
+        );
+      }
+
+      const pendCount = (data.pending || []).length;
+      const pendBadge = $('pending-count');
+      pendBadge.textContent = pendCount + ' Pending';
+      pendBadge.className = 'badge ' + (pendCount > 0 ? 'warn' : 'ok');
+
+      const repoList = $('repo-list');
+      repoList.innerHTML = '';
+      const repos = (data.error_index && data.error_index.repos) ? data.error_index.repos : {};
+      const repoNames = Object.keys(repos);
+      if (!repoNames.length) {
+        repoList.innerHTML = '<div class="item-sub">No deployments indexed yet.</div>';
+      } else {
+        repoNames.forEach((name) => {
+          const r = repos[name];
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          const badgeCls = r.status === 'RESOLVED' ? 'ok' : (r.circuit_breaker_tripped ? 'err' : 'warn');
+          row.innerHTML =
+            '<div class="item-main">' +
+              '<div class="item-name">' + escapeHtml(name) + ' <span style="color:var(--muted);font-weight:600;">' + escapeHtml(r.version || '') + '</span></div>' +
+              '<div class="item-sub">' + escapeHtml(r.patch_name || '') + ' • Retries ' + (r.auto_fix_retries || 0) + '/3</div>' +
+            '</div>' +
+            '<span class="badge ' + badgeCls + '">' + escapeHtml(r.status || 'UNKNOWN') + '</span>';
+          repoList.appendChild(row);
+        });
+      }
+
+      scheduleNextPoll(active ? 4000 : 20000);
+    }
+
+    function renderStatusReport(report) {
+      const state = (report && report.state) || {};
+      const cr = state.cloudRun || {};
+      const crOk = Boolean(cr.ok);
+      $('cr-badge').className = 'badge ' + (crOk ? 'ok' : 'err');
+      $('cr-badge').textContent = crOk ? 'HEALTHY' : 'OFFLINE';
+      $('cr-status').textContent = crOk ? '200 OK' : (cr.statusCode || 'ERR');
+      $('cr-workers').textContent = cr.workers != null ? String(cr.workers) : '—';
+
+      const engEl = $('cr-engines');
+      engEl.innerHTML = '';
+      (cr.cadEngines || []).forEach((e) => {
+        const s = document.createElement('span');
+        s.className = 'chip cyan';
+        s.textContent = e;
+        engEl.appendChild(s);
+      });
+      (cr.segmentationEngines || []).forEach((e) => {
+        const s = document.createElement('span');
+        s.className = 'chip ok';
+        s.textContent = e;
+        engEl.appendChild(s);
+      });
+
+      // AI Memory / GSS Pipeline
+      const gss = state.gssPipeline || {};
+      const idx = gss.index || {};
+      const man = gss.manifest || {};
+      $('mem-sync').textContent = report.generatedAt ? ('Report ' + fmtRel(report.generatedAt)) : 'Live';
+      $('gss-total').textContent = idx.totalModels != null ? String(idx.totalModels) : '—';
+      $('gss-contour').textContent = man.pendingContour != null ? String(man.pendingContour) : '—';
+      $('gss-hull').textContent = man.pendingHull != null ? String(man.pendingHull) : '—';
+
+      const fidEl = $('gss-fidelity');
+      fidEl.innerHTML = '';
+      const byFid = idx.byFidelity || {};
+      Object.keys(byFid).forEach((k) => {
+        const s = document.createElement('span');
+        s.className = 'chip ' + (k.includes('verified') ? 'ok' : 'warn');
+        s.textContent = k + ': ' + byFid[k];
+        fidEl.appendChild(s);
+      });
+
+      // Change-Log & Alerts
+      const clEl = $('changelog-list');
+      clEl.innerHTML = '';
+      const logs = (state.operationalState && state.operationalState.recentChangeLog) || [];
+      if (!logs.length) {
+        clEl.innerHTML = '<div class="item-sub">No recent change-log entries.</div>';
+      } else {
+        logs.slice(0, 8).forEach((entry) => {
+          const isWarn = /review|flag|fail|err/i.test(entry.status || '');
+          const box = document.createElement('div');
+          box.className = isWarn ? 'alert-box warn' : 'item-row';
+          if (isWarn) {
+            box.innerHTML =
+              '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+                '<strong>' + escapeHtml(entry.event) + '</strong>' +
+                '<span class="badge warn">' + escapeHtml(entry.status) + '</span>' +
+              '</div>' +
+              '<div>' + escapeHtml(entry.details || '') + '</div>' +
+              '<div class="item-sub" style="margin-top:4px;">' + escapeHtml(entry.timestamp || '') + '</div>';
+          } else {
+            box.innerHTML =
+              '<div class="item-main">' +
+                '<div class="item-name">' + escapeHtml(entry.event) + '</div>' +
+                '<div class="item-sub">' + escapeHtml(entry.details || '') + ' • ' + escapeHtml(entry.timestamp || '') + '</div>' +
+              '</div>' +
+              '<span class="badge ok">' + escapeHtml(entry.status || 'OK') + '</span>';
+          }
+          clEl.appendChild(box);
+        });
+      }
+    }
+
+    function scheduleNextPoll(ms) {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = setTimeout(() => fetchPatchStatus(false), ms);
+    }
+
+    async function fetchPatchStatus(triggerPoll) {
+      const cfg = getConfig();
+      if (!cfg.token) { setPill('', 'SETUP'); return; }
+      try {
+        if (triggerPoll) {
+          $('btn-poll-now').disabled = true;
+          appendTerminal('SYSTEM', 'Triggering immediate Drive poll (POST tph_poll_now)...');
+          await fetch(cfg.url, {
+            method: 'POST',
+            redirect: 'follow',
+            body: JSON.stringify({ token: cfg.token, action: 'tph_poll_now' })
+          }).catch(() => {});
+        }
+        const url = cfg.url + '?action=tph_status&token=' + encodeURIComponent(cfg.token) + '&_t=' + Date.now();
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const raw = await res.json();
+        if (!raw.ok) {
+          setPill('err', 'AUTH ERR');
+          appendTerminal('ERROR', raw.error || 'Unauthorized — check APP_API_TOKEN');
+          scheduleNextPoll(20000);
+          return;
+        }
+        const normalized = await normalizePatchPayload(raw);
+        renderPatchSnapshot(normalized);
+      } catch (err) {
+        setPill('err', 'OFFLINE');
+        appendTerminal('ERROR', 'Fetch failed: ' + (err && err.message ? err.message : err));
+        scheduleNextPoll(15000);
+      } finally {
+        $('btn-poll-now').disabled = false;
+      }
+    }
+
+    async function fetchMemoryReport() {
+      const cfg = getConfig();
+      if (!cfg.token) return;
+      try {
+        const url = cfg.url + '?action=statusReport&format=json&refresh=0&token=' + encodeURIComponent(cfg.token) + '&_t=' + Date.now();
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (data && data.ok) {
+          renderStatusReport(data);
+        }
+      } catch (err) {
+        $('cr-badge').className = 'badge err';
+        $('cr-badge').textContent = 'ERR';
+      }
+    }
+
+    // Confirmed POST maintenance actions
+    document.querySelectorAll('[data-op]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const cfg = getConfig();
+        if (!cfg.token) { $('settings-modal').classList.add('open'); return; }
+        const action = btn.getAttribute('data-op');
+        const label = btn.getAttribute('data-label');
+        if (!confirm('Run "' + label + '" (' + action + ') on AI Memory App?')) return;
+        btn.disabled = true;
+        $('op-feedback').textContent = 'Running ' + action + '...';
+        appendTerminal('SYSTEM', 'Dispatched AI Memory action: ' + action);
+        try {
+          const res = await fetch(cfg.url, {
+            method: 'POST',
+            redirect: 'follow',
+            body: JSON.stringify({ token: cfg.token, action })
+          });
+          const data = await res.json().catch(() => ({ ok: res.ok }));
+          $('op-feedback').textContent = data.ok ? ('Completed: ' + label + ' at ' + fmtTime()) : ('Error: ' + (data.error || 'Failed'));
+          fetchMemoryReport();
+        } catch (err) {
+          $('op-feedback').textContent = 'Request failed: ' + (err && err.message ? err.message : err);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    // Buttons & settings
+    $('btn-poll-now').addEventListener('click', () => fetchPatchStatus(true));
+    $('btn-refresh-patch').addEventListener('click', () => fetchPatchStatus(false));
+    $('btn-refresh-fleet').addEventListener('click', () => { loadFleet(); fetchMemoryReport(); });
+    $('btn-refresh-mem').addEventListener('click', () => fetchMemoryReport());
+    $('btn-pause-log').addEventListener('click', () => {
+      paused = !paused;
+      $('btn-pause-log').textContent = paused ? 'Resume' : 'Pause';
+    });
+    $('btn-clear-log').addEventListener('click', () => {
+      $('terminal-body').innerHTML = '';
+      seenKeys.clear();
+      appendTerminal('SYSTEM', 'Terminal cleared.');
+    });
+    $('btn-theme').addEventListener('click', () => {
+      const next = !document.body.classList.contains('daylight');
+      document.body.classList.toggle('daylight', next);
+      localStorage.setItem(LS_THEME, next ? '1' : '0');
+    });
+    $('btn-settings').addEventListener('click', () => {
+      const cfg = getConfig();
+      $('inp-url').value = cfg.url;
+      $('inp-token').value = cfg.token;
+      $('settings-modal').classList.add('open');
+    });
+    $('btn-cancel-settings').addEventListener('click', () => $('settings-modal').classList.remove('open'));
+    $('btn-save-settings').addEventListener('click', () => {
+      const url = $('inp-url').value.trim() || DEFAULT_EXEC_URL;
+      localStorage.setItem(LS_URL, url);
+      localStorage.setItem(LS_TOKEN, $('inp-token').value.trim());
+      $('btn-native-ui').href = url + '?action=ui';
+      $('settings-modal').classList.remove('open');
+      appendTerminal('SYSTEM', 'Saved AI Memory App credentials. Syncing all tabs...');
+      fetchPatchStatus(false);
+      fetchMemoryReport();
+      loadFleet();
+    });
+
+    // Init
+    if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    appendTerminal('SYSTEM', 'App Factory unified dashboard ready (AI Memory App v5.3).');
+    loadFleet();
+    if (getConfig().token) {
+      fetchPatchStatus(false);
+      fetchMemoryReport();
+    } else {
+      $('settings-modal').classList.add('open');
+    }
+  </script>
+</body>
+</html>
