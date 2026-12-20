@@ -60,6 +60,7 @@
       justify-content: space-between;
       gap: 10px;
     }
+    .brand { min-width: 0; }
     .brand h1 {
       margin: 0;
       font-size: 16px;
@@ -67,15 +68,26 @@
       letter-spacing: -0.02em;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
+    }
+    .ver-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
     }
     .brand p {
       margin: 2px 0 0;
       font-size: 11px;
       color: var(--muted);
       font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .pill {
       display: inline-flex;
       align-items: center;
@@ -95,18 +107,46 @@
     @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
 
     .icon-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card2);
       color: var(--text);
-      font-size: 16px;
+      font-size: 15px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
+    .icon-btn.on { border-color: var(--cyan); color: var(--cyan); background: rgba(34, 211, 238, 0.12); }
+
+    .top-banner {
+      display: none;
+      max-width: 780px;
+      margin: 10px auto 0;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .top-banner.show { display: flex; }
+    .top-banner.offline { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); color: var(--amber); }
+    .top-banner.update { background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .ptr-indicator {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      height: 0;
+      overflow: hidden;
+      transition: height 0.2s ease;
+    }
+    .ptr-indicator.show { height: 26px; line-height: 26px; }
+
     main {
       max-width: 780px;
       margin: 0 auto;
@@ -139,7 +179,7 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
       margin-bottom: 10px;
     }
@@ -148,8 +188,9 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px;
+      min-width: 0;
     }
-    .kpi-val { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .kpi-val { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -180,6 +221,11 @@
       text-overflow: ellipsis;
       flex-shrink: 0;
     }
+    .badge.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .badge.err { background: rgba(244, 63, 94, 0.18); color: var(--red); }
+    .badge.info { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+
     .log-card {
       display: flex;
       flex-direction: column;
@@ -194,6 +240,10 @@
       background: rgba(245, 158, 11, 0.11);
       border-color: rgba(245, 158, 11, 0.4);
     }
+    .log-card.err {
+      background: rgba(244, 63, 94, 0.11);
+      border-color: rgba(244, 63, 94, 0.4);
+    }
     .log-card-head {
       display: flex;
       align-items: center;
@@ -205,15 +255,21 @@
     .log-card-ts { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .log-card-status { font-size: 12px; font-weight: 600; color: var(--cyan); line-height: 1.4; overflow-wrap: anywhere; }
     .log-card-details { font-size: 12px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
-    .badge.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
-    .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
-    .badge.err { background: rgba(244, 63, 94, 0.18); color: var(--red); }
-    .badge.info { background: rgba(34, 211, 238, 0.15); color: var(--cyan); }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 2px 0;
+      color: var(--cyan);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      align-self: flex-start;
+    }
 
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .btn {
-      min-height: 40px;
-      padding: 0 13px;
+      min-height: 38px;
+      padding: 0 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card2);
@@ -229,6 +285,7 @@
     }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
     .btn.cyan { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: var(--cyan); }
+    .btn.sm { min-height: 32px; padding: 0 10px; font-size: 11px; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* Progress & Stepper */
@@ -282,6 +339,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 8px 10px;
       background: #0f172a;
       border-bottom: 1px solid #1e293b;
@@ -291,7 +349,7 @@
     .term-dots { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .term-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .term-title { font-weight: 800; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.03em; }
-    .term-actions { display: flex; gap: 6px; }
+    .term-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .term-btn {
       background: #1e293b;
       color: #e2e8f0;
@@ -352,21 +410,31 @@
       background: var(--card2);
       border: 1px solid var(--border);
     }
-    .item-main { min-width: 0; }
+    .item-main { min-width: 0; flex: 1; }
     .item-name { font-size: 13px; font-weight: 700; word-break: break-word; }
     .item-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-word; }
 
-    .alert-box {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(244, 63, 94, 0.12);
-      border: 1px solid rgba(244, 63, 94, 0.35);
+    .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .input-sm, .select-sm {
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
       font-size: 12px;
-      line-height: 1.4;
     }
-    .alert-box.warn {
-      background: rgba(245, 158, 11, 0.12);
-      border-color: rgba(245, 158, 11, 0.4);
+    .input-sm { flex: 1; min-width: 140px; }
+    pre.code-tail {
+      margin: 6px 0 0;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--term-bg);
+      color: #fda4af;
+      font-size: 11px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     /* Bottom Navigation */
@@ -399,10 +467,7 @@
       cursor: pointer;
     }
     .nav-btn .nav-ico { font-size: 18px; line-height: 1; }
-    .nav-btn.active {
-      color: var(--cyan);
-      background: rgba(34, 211, 238, 0.12);
-    }
+    .nav-btn.active { color: var(--cyan); background: rgba(34, 211, 238, 0.12); }
 
     /* Modal */
     .modal-backdrop {
@@ -441,15 +506,26 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory</h1>
+      <h1>App Factory <span class="ver-tag">v1.1.0</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
       <div class="pill" id="status-pill"><span class="dot" id="status-dot"></span><span id="status-text">SETUP</span></div>
+      <button class="icon-btn" id="btn-notify" title="Toggle Push Completion Alerts" aria-label="Toggle Alerts">🔔</button>
       <button class="icon-btn" id="btn-theme" title="Toggle Daylight Mode" aria-label="Toggle Daylight Mode">☀</button>
       <button class="icon-btn" id="btn-settings" title="Connection Settings" aria-label="Connection Settings">⚙</button>
     </div>
   </header>
+
+  <div class="ptr-indicator" id="ptr-indicator">↻ Release to refresh...</div>
+
+  <div class="top-banner offline" id="offline-banner">
+    <span>⚠ Offline — showing cached view. Will reconnect automatically.</span>
+  </div>
+  <div class="top-banner update" id="update-banner">
+    <span>✨ New App Factory version ready</span>
+    <button class="btn cyan sm" id="btn-apply-update">Reload Now</button>
+  </div>
 
   <main>
     <!-- TAB 1: APP FACTORY -->
@@ -462,18 +538,26 @@
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-val" id="cr-status">—</div><div class="kpi-lbl">API Health</div></div>
           <div class="kpi"><div class="kpi-val" id="cr-workers">—</div><div class="kpi-lbl">Workers</div></div>
-          <div class="kpi"><div class="kpi-val" id="fleet-count">8</div><div class="kpi-lbl">Pages Apps</div></div>
+          <div class="kpi"><div class="kpi-val" id="fleet-count">9</div><div class="kpi-lbl">Pages Apps</div></div>
         </div>
         <div class="chip-row" id="cr-engines"></div>
+        <div class="btn-row">
+          <button class="btn cyan sm" id="btn-wake-cr">⚡ Wake Cloud Run</button>
+          <a class="btn sm" href="https://drive.google.com/drive/folders/1A6uPBog2Rj3V79Ym7XEp1ab2C4XdYxHl" target="_blank" rel="noopener">PatchUpdates Drive ↗</a>
+          <span id="cr-ping-msg" class="item-sub" style="align-self:center;"></span>
+        </div>
       </div>
 
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">GitHub Pages Fleet</h2>
-          <button class="btn" id="btn-refresh-fleet" style="min-height:32px;padding:0 10px;">↻ Sync</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="fleet-cache-meta" class="item-sub" style="margin:0;">—</span>
+            <button class="btn sm" id="btn-refresh-fleet">↻ Sync</button>
+          </div>
         </div>
         <div class="fleet-grid" id="fleet-grid">
-          <div class="item-sub">Loading public GitHub Pages apps...</div>
+          <div class="item-sub">Loading GitHub Pages apps...</div>
         </div>
       </div>
     </section>
@@ -522,20 +606,23 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">Patch Queue &amp; Repo Health</h2>
+          <h2 class="card-title">Repo Health &amp; Recent Deploys</h2>
           <span id="pending-count" class="badge ok">0 Pending</span>
         </div>
         <div class="item-list" id="repo-list">
           <div class="item-sub">Waiting for connection...</div>
         </div>
         <div class="btn-row">
-          <a class="btn" href="https://drive.google.com/drive/folders/1A6uPBog2Rj3V79Ym7XEp1ab2C4XdYxHl" target="_blank" rel="noopener">Open PatchUpdates Drive ↗</a>
+          <a class="btn sm" href="https://drive.google.com/drive/folders/1A6uPBog2Rj3V79Ym7XEp1ab2C4XdYxHl" target="_blank" rel="noopener">PatchUpdates ↗</a>
+          <a class="btn sm" href="https://drive.google.com/drive/folders/1t-hqF-_5CSNx4NbHi7ogwddiIDktIJgY" target="_blank" rel="noopener">Processed Archive ↗</a>
         </div>
       </div>
     </section>
 
     <!-- TAB 3: AI MEMORY -->
     <section class="tab-pane" id="tab-memory">
+      <div id="active-alerts-wrap" class="item-list" style="display:none;"></div>
+
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">GSS Catalog &amp; Pipeline</h2>
@@ -547,29 +634,68 @@
           <div class="kpi"><div class="kpi-val" id="gss-hull">—</div><div class="kpi-lbl">Pending Hull</div></div>
         </div>
         <div class="chip-row" id="gss-fidelity"></div>
+        <div id="sample-pending-wrap" style="margin-top:10px;display:none;">
+          <div class="item-sub" style="margin-bottom:5px;font-weight:700;">Sample Pending Models:</div>
+          <div class="chip-row" id="sample-pending-chips"></div>
+        </div>
       </div>
 
+      <!-- Dispatch Cloud Run Jobs -->
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">System Change-Log &amp; Alerts</h2>
-          <button class="btn" id="btn-refresh-mem" style="min-height:32px;padding:0 10px;">↻ Reload</button>
+          <h2 class="card-title">Dispatch Cloud Run Jobs</h2>
+          <span class="badge info">GSS WORKER</span>
+        </div>
+        <div class="form-row">
+          <select id="sel-job-type" class="select-sm" aria-label="Job Type">
+            <option value="auto">auto</option>
+            <option value="compile_cad">compile_cad</option>
+            <option value="validate_global">validate_global</option>
+            <option value="propagate_footprint">propagate_footprint</option>
+          </select>
+          <input id="inp-job-limit" class="input-sm" type="number" min="1" max="50" value="5" style="max-width:86px;flex:0 0 auto;" aria-label="Batch Limit" />
+          <button class="btn primary sm" id="btn-dispatch-jobs">▶ Dispatch Batch</button>
+        </div>
+        <div id="dispatch-feedback" class="item-sub" style="margin-top:6px;"></div>
+      </div>
+
+      <!-- Quick Catalog Search -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Quick Catalog Lookup</h2>
+          <button class="btn sm" id="btn-load-index">Load Index</button>
+        </div>
+        <div class="form-row">
+          <input id="inp-model-search" class="input-sm" type="search" placeholder="Filter 682 models (e.g. aa_prosport, ruger)..." />
+        </div>
+        <div class="item-list" id="catalog-results" style="margin-top:10px;">
+          <div class="item-sub">Tap "Load Index" or start typing after connecting to search models.</div>
+        </div>
+      </div>
+
+      <!-- System Change-Log -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">System Change-Log</h2>
+          <button class="btn sm" id="btn-refresh-mem">↻ Reload</button>
         </div>
         <div class="item-list" id="changelog-list">
           <div class="item-sub">Connect token to load AI Memory operational state...</div>
         </div>
       </div>
 
+      <!-- Maintenance Operations -->
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">AI Memory Operations</h2>
           <span class="badge info">POST API</span>
         </div>
         <div class="btn-row" style="margin-top:0;">
-          <button class="btn cyan" data-op="generateProjectStatusReport" data-label="Refresh Status Snapshot">↻ Refresh Snapshot</button>
-          <button class="btn" data-op="runHygieneSweep" data-label="Run Hygiene Sweep">🧹 Hygiene Sweep</button>
-          <button class="btn" data-op="buildTopicPackages" data-label="Build Topic Packages">📦 Topic Packages</button>
-          <button class="btn" data-op="rebuildCatalog" data-label="Rebuild GSS Catalog">🗂 Rebuild Catalog</button>
-          <a class="btn" id="btn-native-ui" href="https://script.google.com/macros/s/AKfycbypnDPz0SVEkMsBnmCAh9attf9o-Q2mFxIA56w3bDXBU6smdZmYshJYPjve9f3zVRg0/exec?action=ui" target="_blank" rel="noopener">Native AI Memory UI ↗</a>
+          <button class="btn cyan sm" data-op="generateProjectStatusReport" data-label="Refresh Status Snapshot">↻ Refresh Snapshot</button>
+          <button class="btn sm" data-op="runHygieneSweep" data-label="Run Hygiene Sweep">🧹 Hygiene Sweep</button>
+          <button class="btn sm" data-op="buildTopicPackages" data-label="Build Topic Packages">📦 Topic Packages</button>
+          <button class="btn sm" data-op="rebuildCatalog" data-label="Rebuild GSS Catalog">🗂 Rebuild Catalog</button>
+          <a class="btn sm" id="btn-native-ui" href="https://script.google.com/macros/s/AKfycbypnDPz0SVEkMsBnmCAh9attf9o-Q2mFxIA56w3bDXBU6smdZmYshJYPjve9f3zVRg0/exec?action=ui" target="_blank" rel="noopener">Native AI Memory UI ↗</a>
         </div>
         <div id="op-feedback" class="item-sub" style="margin-top:8px;"></div>
       </div>
@@ -603,19 +729,26 @@
 
   <script>
     const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbypnDPz0SVEkMsBnmCAh9attf9o-Q2mFxIA56w3bDXBU6smdZmYshJYPjve9f3zVRg0/exec';
+    const CLOUD_RUN_HEALTH_URL = 'https://apps-backend-659234514529.us-west1.run.app/api/health';
     const DEFAULT_OWNER = 'distantvision85-svg';
     const KNOWN_APPS = [
-      'Insulation-Pro', 'Aegis-Paws', 'Distant-Vision-Global',
-      'BC-Agate-Explorer', 'Bead-Wizard', 'RockID-Pro',
-      'MultiAxis-Cam', 'gun-smith-studio', 'App-Factory'
+      'App-Factory', 'Insulation-Pro', 'Aegis-Paws', 'Distant-Vision-Global',
+      'BC-Agate-Explorer', 'Bead-Wizard', 'RockID-Pro', 'MultiAxis-Cam', 'gun-smith-studio'
     ];
     const LS_URL = 'af_exec_url';
     const LS_TOKEN = 'af_api_token';
     const LS_THEME = 'af_daylight';
+    const LS_TAB = 'af_active_tab';
+    const LS_ALERTS = 'af_alerts_on';
+    const LS_FLEET_CACHE = 'af_fleet_cache_v1';
+    const FLEET_TTL_MS = 15 * 60 * 1000;
 
     let pollTimer = null;
     let paused = false;
     let lastErrorIndex = { repos: {} };
+    let prevPipelineState = null;
+    let catalogIndexCache = [];
+    let waitingWorker = null;
     const seenKeys = new Set();
 
     const $ = (id) => document.getElementById(id);
@@ -672,54 +805,132 @@
       if (!paused) body.scrollTop = body.scrollHeight;
     }
 
-    // Tab switching
-    document.querySelectorAll('.nav-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.getAttribute('data-tab');
-        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === target));
-      });
-    });
-
-    // Fleet loader (GitHub public API)
-    async function loadFleet() {
-      const grid = $('fleet-grid');
-      try {
-        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=30&sort=updated');
-        let repos = res.ok ? await res.json() : [];
-        if (!Array.isArray(repos) || !repos.length) {
-          repos = KNOWN_APPS.map((name) => ({ name, description: 'GitHub Pages app', pushed_at: '', has_pages: true }));
-        }
-        const pagesRepos = repos.filter((r) => r.has_pages || KNOWN_APPS.includes(r.name));
-        $('fleet-count').textContent = String(pagesRepos.length);
-        grid.innerHTML = '';
-        pagesRepos.forEach((r) => {
-          const idx = (lastErrorIndex.repos || {})[r.name];
-          const badgeCls = idx ? (idx.status === 'RESOLVED' ? 'ok' : 'err') : 'info';
-          const badgeTxt = idx ? (idx.version || idx.status) : 'LIVE';
-          const pagesUrl = 'https://' + DEFAULT_OWNER + '.github.io/' + encodeURIComponent(r.name) + '/';
-          const repoUrl = 'https://github.com/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name);
-          const card = document.createElement('div');
-          card.className = 'app-card';
-          card.innerHTML =
-            '<div>' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
-                '<div class="app-name">' + escapeHtml(r.name) + '</div>' +
-                '<span class="badge ' + badgeCls + '">' + escapeHtml(badgeTxt) + '</span>' +
-              '</div>' +
-              '<div class="app-desc" style="margin-top:4px;">' + escapeHtml(r.description || 'GitHub Pages web application') + '</div>' +
-            '</div>' +
-            '<div class="app-meta"><span>Updated ' + fmtRel(r.pushed_at) + '</span></div>' +
-            '<div class="btn-row" style="margin-top:2px;">' +
-              '<a class="btn primary" style="flex:1;min-height:34px;" href="' + pagesUrl + '" target="_blank" rel="noopener">Open ↗</a>' +
-              '<a class="btn" style="min-height:34px;padding:0 10px;" href="' + repoUrl + '" target="_blank" rel="noopener">Repo</a>' +
-            '</div>';
-          grid.appendChild(card);
-        });
-      } catch (e) {
-        grid.innerHTML = '<div class="item-sub">Could not reach GitHub API right now.</div>';
+    // Completion notifications & vibration
+    function alertsEnabled() { return localStorage.getItem(LS_ALERTS) === '1'; }
+    function updateAlertBtn() { $('btn-notify').classList.toggle('on', alertsEnabled()); }
+    function fireCompletionAlert(title, body) {
+      if (!alertsEnabled()) return;
+      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body, icon: './icon-192.png' }); } catch {}
       }
     }
+
+    $('btn-notify').addEventListener('click', async () => {
+      if (alertsEnabled()) {
+        localStorage.setItem(LS_ALERTS, '0');
+        updateAlertBtn();
+        appendTerminal('SYSTEM', 'Push completion alerts disabled.');
+        return;
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission().catch(() => {});
+      }
+      localStorage.setItem(LS_ALERTS, '1');
+      updateAlertBtn();
+      if (navigator.vibrate) navigator.vibrate(60);
+      appendTerminal('SYSTEM', 'Push completion alerts enabled (vibration + notifications).');
+    });
+
+    // Tab switching + persistence
+    function activateTab(tabId) {
+      const valid = ['tab-factory', 'tab-patch', 'tab-memory'].includes(tabId) ? tabId : 'tab-factory';
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === valid));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === valid));
+      localStorage.setItem(LS_TAB, valid);
+    }
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => activateTab(btn.getAttribute('data-tab')));
+    });
+
+    // Rate-limit-safe Fleet loader with 15-min localStorage cache
+    function renderFleetCards(repos, sourceLabel) {
+      const grid = $('fleet-grid');
+      const pagesRepos = repos.filter((r) => r.has_pages || KNOWN_APPS.includes(r.name));
+      $('fleet-count').textContent = String(pagesRepos.length);
+      $('fleet-cache-meta').textContent = sourceLabel;
+      grid.innerHTML = '';
+      pagesRepos.forEach((r) => {
+        const idx = (lastErrorIndex.repos || {})[r.name];
+        const badgeCls = idx ? (idx.status === 'RESOLVED' ? 'ok' : 'err') : 'info';
+        const badgeTxt = idx ? (idx.version || idx.status) : 'LIVE';
+        const pagesUrl = 'https://' + DEFAULT_OWNER + '.github.io/' + encodeURIComponent(r.name) + '/';
+        const repoUrl = 'https://github.com/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name);
+        const actionsUrl = repoUrl + '/actions';
+        const card = document.createElement('div');
+        card.className = 'app-card';
+        card.innerHTML =
+          '<div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+              '<div class="app-name">' + escapeHtml(r.name) + '</div>' +
+              '<span class="badge ' + badgeCls + '">' + escapeHtml(badgeTxt) + '</span>' +
+            '</div>' +
+            '<div class="app-desc" style="margin-top:4px;">' + escapeHtml(r.description || 'GitHub Pages web application') + '</div>' +
+          '</div>' +
+          '<div class="app-meta"><span>Updated ' + fmtRel(r.pushed_at || (idx && idx.updated_at)) + '</span></div>' +
+          '<div class="btn-row" style="margin-top:2px;">' +
+            '<a class="btn primary sm" style="flex:1;" href="' + pagesUrl + '" target="_blank" rel="noopener">Open ↗</a>' +
+            '<a class="btn sm" href="' + actionsUrl + '" target="_blank" rel="noopener">Actions</a>' +
+            '<a class="btn sm" href="' + repoUrl + '" target="_blank" rel="noopener">Repo</a>' +
+          '</div>';
+        grid.appendChild(card);
+      });
+    }
+
+    async function loadFleet(force) {
+      try {
+        const cachedRaw = localStorage.getItem(LS_FLEET_CACHE);
+        if (!force && cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && Array.isArray(cached.repos) && (Date.now() - cached.ts) < FLEET_TTL_MS) {
+            renderFleetCards(cached.repos, 'Cached ' + fmtRel(new Date(cached.ts).toISOString()));
+            return;
+          }
+        }
+        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=30&sort=updated');
+        if (res.ok) {
+          const repos = await res.json();
+          if (Array.isArray(repos) && repos.length) {
+            localStorage.setItem(LS_FLEET_CACHE, JSON.stringify({ ts: Date.now(), repos }));
+            renderFleetCards(repos, 'Live GitHub');
+            return;
+          }
+        }
+        throw new Error('HTTP ' + res.status);
+      } catch {
+        const cachedRaw = localStorage.getItem(LS_FLEET_CACHE);
+        if (cachedRaw) {
+          try {
+            const cached = JSON.parse(cachedRaw);
+            renderFleetCards(cached.repos, 'Offline cache');
+            return;
+          } catch {}
+        }
+        const fallback = KNOWN_APPS.map((name) => ({ name, description: 'GitHub Pages web application', pushed_at: '', has_pages: true }));
+        renderFleetCards(fallback, 'Built-in fleet');
+      }
+    }
+
+    // Wake Cloud Run button
+    $('btn-wake-cr').addEventListener('click', async () => {
+      const btn = $('btn-wake-cr');
+      const msg = $('cr-ping-msg');
+      btn.disabled = true;
+      msg.textContent = 'Pinging Cloud Run...';
+      const t0 = performance.now();
+      try {
+        const res = await fetch(CLOUD_RUN_HEALTH_URL, { method: 'GET' });
+        const ms = Math.round(performance.now() - t0);
+        msg.textContent = res.ok ? ('Awake (' + ms + ' ms)') : ('HTTP ' + res.status + ' (' + ms + ' ms)');
+      } catch {
+        // Fallback via AI Memory statusReport if CORS blocks direct ping
+        await fetchMemoryReport();
+        const ms = Math.round(performance.now() - t0);
+        msg.textContent = 'Synced via AI Memory (' + ms + ' ms)';
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     async function fetchPublicPagesRun(owner, repoName) {
       if (!owner || !repoName) return null;
@@ -850,6 +1061,15 @@
       const p = data.pipeline || { state: 'idle', percent: 0, stage: 'Idle' };
       const active = p.state === 'running' || p.state === 'queued' || p.state === 'deploying';
 
+      // Trigger notification on active -> idle/error transition
+      const wasActive = prevPipelineState === 'running' || prevPipelineState === 'queued' || prevPipelineState === 'deploying';
+      if (wasActive && p.state === 'idle') {
+        fireCompletionAlert('Patch Live (100%)', p.stage || 'Deployment complete');
+      } else if (wasActive && p.state === 'error') {
+        fireCompletionAlert('Patch Failed', p.stage || 'Check live terminal');
+      }
+      prevPipelineState = p.state;
+
       if (p.state === 'error') setPill('err', 'ERROR');
       else if (active) setPill('busy', p.percent + '%');
       else setPill('live', 'ONLINE');
@@ -917,25 +1137,29 @@
       pendBadge.textContent = pendCount + ' Pending';
       pendBadge.className = 'badge ' + (pendCount > 0 ? 'warn' : 'ok');
 
+      // Repo health & error tail cards
       const repoList = $('repo-list');
       repoList.innerHTML = '';
       const repos = (data.error_index && data.error_index.repos) ? data.error_index.repos : {};
-      const repoNames = Object.keys(repos);
+      const repoNames = Object.keys(repos).sort((a, b) => ((repos[b].updated_at || '') > (repos[a].updated_at || '') ? 1 : -1));
       if (!repoNames.length) {
         repoList.innerHTML = '<div class="item-sub">No deployments indexed yet.</div>';
       } else {
         repoNames.forEach((name) => {
           const r = repos[name];
-          const row = document.createElement('div');
-          row.className = 'item-row';
-          const badgeCls = r.status === 'RESOLVED' ? 'ok' : (r.circuit_breaker_tripped ? 'err' : 'warn');
-          row.innerHTML =
-            '<div class="item-main">' +
-              '<div class="item-name">' + escapeHtml(name) + ' <span style="color:var(--muted);font-weight:600;">' + escapeHtml(r.version || '') + '</span></div>' +
-              '<div class="item-sub">' + escapeHtml(r.patch_name || '') + ' • Retries ' + (r.auto_fix_retries || 0) + '/3</div>' +
+          const isOk = r.status === 'RESOLVED';
+          const badgeCls = isOk ? 'ok' : (r.circuit_breaker_tripped ? 'err' : 'warn');
+          const card = document.createElement('div');
+          card.className = 'log-card' + (!isOk ? (r.circuit_breaker_tripped ? ' err' : ' warn') : '');
+          card.innerHTML =
+            '<div class="log-card-head">' +
+              '<span class="log-card-title">' + escapeHtml(name) + ' <span style="color:var(--muted);font-weight:600;">' + escapeHtml(r.version || '') + '</span></span>' +
+              '<span class="badge ' + badgeCls + '">' + escapeHtml(r.circuit_breaker_tripped ? 'CIRCUIT TRIPPED' : (r.status || 'UNKNOWN')) + '</span>' +
             '</div>' +
-            '<span class="badge ' + badgeCls + '">' + escapeHtml(r.status || 'UNKNOWN') + '</span>';
-          repoList.appendChild(row);
+            '<div class="log-card-details">' + escapeHtml(r.patch_name || '') + ' • Retries ' + (r.auto_fix_retries || 0) + '/3 • ' + fmtRel(r.updated_at) + '</div>' +
+            (r.log_tail ? '<pre class="code-tail">' + escapeHtml(r.log_tail.slice(-600)) + '</pre>' : '') +
+            (r.run_url ? '<div class="btn-row" style="margin-top:4px;"><a class="btn sm" href="' + escapeHtml(r.run_url) + '" target="_blank" rel="noopener">Runner Log ↗</a></div>' : '');
+          repoList.appendChild(card);
         });
       }
 
@@ -966,7 +1190,7 @@
         engEl.appendChild(s);
       });
 
-      // AI Memory / GSS Pipeline
+      // GSS Pipeline
       const gss = state.gssPipeline || {};
       const idx = gss.index || {};
       const man = gss.manifest || {};
@@ -985,35 +1209,213 @@
         fidEl.appendChild(s);
       });
 
-      // Change-Log & Alerts (stacked mobile-safe cards)
+      const samples = man.samplePendingModelIds || [];
+      if (samples.length) {
+        $('sample-pending-wrap').style.display = 'block';
+        const sc = $('sample-pending-chips');
+        sc.innerHTML = '';
+        samples.slice(0, 8).forEach((id) => {
+          const btn = document.createElement('button');
+          btn.className = 'chip cyan';
+          btn.style.cursor = 'pointer';
+          btn.textContent = id;
+          btn.addEventListener('click', () => {
+            $('inp-model-search').value = id;
+            inspectModelBundle(id);
+          });
+          sc.appendChild(btn);
+        });
+      }
+
+      // Active Alerts & Expandable Change-Log
+      const logs = (state.operationalState && state.operationalState.recentChangeLog) || [];
+      const alertsWrap = $('active-alerts-wrap');
+      const warnLogs = logs.filter((e) => /review|flag|fail|err/i.test(String(e.status || '')));
+      if (warnLogs.length) {
+        alertsWrap.style.display = 'flex';
+        alertsWrap.innerHTML = '';
+        warnLogs.slice(0, 2).forEach((e) => {
+          const d = document.createElement('div');
+          d.className = 'log-card err';
+          d.innerHTML =
+            '<div class="log-card-head">' +
+              '<span class="log-card-title">⚠ ' + escapeHtml(e.event || 'Alert') + '</span>' +
+              '<span class="badge err">' + escapeHtml(String(e.status || '').slice(0, 20)) + '</span>' +
+            '</div>' +
+            '<div class="log-card-details">' + escapeHtml(String(e.details || '').slice(0, 180)) + '</div>';
+          alertsWrap.appendChild(d);
+        });
+      } else {
+        alertsWrap.style.display = 'none';
+      }
+
       const clEl = $('changelog-list');
       clEl.innerHTML = '';
-      const logs = (state.operationalState && state.operationalState.recentChangeLog) || [];
       if (!logs.length) {
         clEl.innerHTML = '<div class="item-sub">No recent change-log entries.</div>';
       } else {
-        logs.slice(0, 8).forEach((entry) => {
+        logs.slice(0, 10).forEach((entry) => {
           const statusStr = String(entry.status || 'OK').trim();
           const isWarn = /review|flag|fail|err/i.test(statusStr);
           const isShortBadge = statusStr.length <= 22;
           const detailsStr = String(entry.details || '').trim();
-          const shortDetails = detailsStr.length > 220 ? (detailsStr.slice(0, 220) + '…') : detailsStr;
+          const isLong = detailsStr.length > 180;
           const box = document.createElement('div');
           box.className = 'log-card' + (isWarn ? ' warn' : '');
-          box.innerHTML =
-            '<div class="log-card-head">' +
-              '<span class="log-card-title">' + escapeHtml(entry.event || 'Event') + '</span>' +
-              (isShortBadge
-                ? '<span class="badge ' + (isWarn ? 'warn' : 'ok') + '">' + escapeHtml(statusStr) + '</span>'
-                : '<span class="log-card-ts">' + escapeHtml(entry.timestamp || '') + '</span>') +
-            '</div>' +
-            (!isShortBadge ? '<div class="log-card-status">' + escapeHtml(statusStr) + '</div>' : '') +
-            (shortDetails ? '<div class="log-card-details">' + escapeHtml(shortDetails) + '</div>' : '') +
-            (isShortBadge && entry.timestamp ? '<div class="log-card-ts">' + escapeHtml(entry.timestamp) + '</div>' : '');
+
+          const head = document.createElement('div');
+          head.className = 'log-card-head';
+          head.innerHTML =
+            '<span class="log-card-title">' + escapeHtml(entry.event || 'Event') + '</span>' +
+            (isShortBadge
+              ? '<span class="badge ' + (isWarn ? 'warn' : 'ok') + '">' + escapeHtml(statusStr) + '</span>'
+              : '<span class="log-card-ts">' + escapeHtml(entry.timestamp || '') + '</span>');
+          box.appendChild(head);
+
+          if (!isShortBadge) {
+            const st = document.createElement('div');
+            st.className = 'log-card-status';
+            st.textContent = statusStr;
+            box.appendChild(st);
+          }
+
+          if (detailsStr) {
+            const det = document.createElement('div');
+            det.className = 'log-card-details';
+            det.textContent = isLong ? (detailsStr.slice(0, 180) + '…') : detailsStr;
+            box.appendChild(det);
+
+            if (isLong) {
+              let expanded = false;
+              const toggle = document.createElement('button');
+              toggle.className = 'link-btn';
+              toggle.textContent = 'Show full details';
+              toggle.addEventListener('click', () => {
+                expanded = !expanded;
+                det.textContent = expanded ? detailsStr : (detailsStr.slice(0, 180) + '…');
+                toggle.textContent = expanded ? 'Show less' : 'Show full details';
+              });
+              box.appendChild(toggle);
+            }
+          }
+
+          if (isShortBadge && entry.timestamp) {
+            const ts = document.createElement('div');
+            ts.className = 'log-card-ts';
+            ts.textContent = entry.timestamp;
+            box.appendChild(ts);
+          }
           clEl.appendChild(box);
         });
       }
     }
+
+    // GSS Catalog Index & Bundle Inspector
+    async function loadCatalogIndex() {
+      const cfg = getConfig();
+      if (!cfg.token) { $('settings-modal').classList.add('open'); return; }
+      const btn = $('btn-load-index');
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      try {
+        const res = await fetch(cfg.url + '?action=getIndex&token=' + encodeURIComponent(cfg.token));
+        const data = await res.json();
+        catalogIndexCache = Array.isArray(data) ? data : (data.models || data.items || data.index || []);
+        btn.textContent = catalogIndexCache.length + ' Loaded';
+        renderCatalogMatches($('inp-model-search').value);
+      } catch (err) {
+        $('catalog-results').innerHTML = '<div class="item-sub">Failed to load index: ' + escapeHtml(err.message || err) + '</div>';
+        btn.textContent = 'Retry';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderCatalogMatches(query) {
+      const box = $('catalog-results');
+      const q = String(query || '').trim().toLowerCase();
+      if (!catalogIndexCache.length) return;
+      const matches = q
+        ? catalogIndexCache.filter((m) => JSON.stringify(m).toLowerCase().includes(q)).slice(0, 10)
+        : catalogIndexCache.slice(0, 8);
+      if (!matches.length) {
+        box.innerHTML = '<div class="item-sub">No models matched "' + escapeHtml(q) + '".</div>';
+        return;
+      }
+      box.innerHTML = '';
+      matches.forEach((m) => {
+        const id = m.id || m.modelId || m.key || 'unknown';
+        const name = m.name || m.displayName || m.title || id;
+        const fid = m.fidelity || m.status || '';
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML =
+          '<div class="item-main">' +
+            '<div class="item-name">' + escapeHtml(name) + '</div>' +
+            '<div class="item-sub">' + escapeHtml(id) + (fid ? (' • ' + escapeHtml(fid)) : '') + '</div>' +
+          '</div>' +
+          '<button class="btn sm">Inspect</button>';
+        row.querySelector('button').addEventListener('click', () => inspectModelBundle(id));
+        box.appendChild(row);
+      });
+    }
+
+    async function inspectModelBundle(modelId) {
+      const cfg = getConfig();
+      if (!cfg.token) return;
+      const box = $('catalog-results');
+      box.innerHTML = '<div class="item-sub">Loading bundle for ' + escapeHtml(modelId) + '...</div>';
+      try {
+        const res = await fetch(cfg.url + '?action=getModelBundle&id=' + encodeURIComponent(modelId) + '&token=' + encodeURIComponent(cfg.token));
+        const data = await res.json();
+        const card = document.createElement('div');
+        card.className = 'log-card';
+        card.innerHTML =
+          '<div class="log-card-head">' +
+            '<span class="log-card-title">' + escapeHtml(modelId) + '</span>' +
+            '<span class="badge info">BUNDLE</span>' +
+          '</div>' +
+          '<pre class="code-tail" style="color:#cbd5e1;max-height:220px;">' + escapeHtml(JSON.stringify(data, null, 2).slice(0, 1800)) + '</pre>';
+        box.innerHTML = '';
+        box.appendChild(card);
+      } catch (err) {
+        box.innerHTML = '<div class="item-sub">Bundle lookup failed: ' + escapeHtml(err.message || err) + '</div>';
+      }
+    }
+
+    $('btn-load-index').addEventListener('click', loadCatalogIndex);
+    $('inp-model-search').addEventListener('input', (e) => {
+      if (!catalogIndexCache.length && e.target.value.length >= 2) loadCatalogIndex();
+      else renderCatalogMatches(e.target.value);
+    });
+
+    // Dispatch Cloud Run Jobs
+    $('btn-dispatch-jobs').addEventListener('click', async () => {
+      const cfg = getConfig();
+      if (!cfg.token) { $('settings-modal').classList.add('open'); return; }
+      const jobType = $('sel-job-type').value;
+      const limit = Math.max(1, Math.min(50, Number($('inp-job-limit').value) || 5));
+      if (!confirm('Dispatch up to ' + limit + ' "' + jobType + '" jobs to Cloud Run?')) return;
+      const btn = $('btn-dispatch-jobs');
+      btn.disabled = true;
+      $('dispatch-feedback').textContent = 'Dispatching ' + limit + ' ' + jobType + ' jobs...';
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          redirect: 'follow',
+          body: JSON.stringify({ token: cfg.token, action: 'dispatchCloudRunJobs', limit, jobType })
+        });
+        const data = await res.json().catch(() => ({ ok: res.ok }));
+        $('dispatch-feedback').textContent = data.ok
+          ? ('Dispatched (' + jobType + ', limit ' + limit + ') at ' + fmtTime())
+          : ('Error: ' + (data.error || 'Dispatch failed'));
+        fetchMemoryReport();
+      } catch (err) {
+        $('dispatch-feedback').textContent = 'Failed: ' + (err.message || err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     function scheduleNextPoll(ms) {
       if (pollTimer) clearTimeout(pollTimer);
@@ -1060,10 +1462,8 @@
         const url = cfg.url + '?action=statusReport&format=json&refresh=0&token=' + encodeURIComponent(cfg.token) + '&_t=' + Date.now();
         const res = await fetch(url, { method: 'GET', redirect: 'follow' });
         const data = await res.json();
-        if (data && data.ok) {
-          renderStatusReport(data);
-        }
-      } catch (err) {
+        if (data && data.ok) renderStatusReport(data);
+      } catch {
         $('cr-badge').className = 'badge err';
         $('cr-badge').textContent = 'ERR';
       }
@@ -1097,10 +1497,63 @@
       });
     });
 
+    // Pull-to-refresh gesture at top of viewport
+    let ptrStartY = 0;
+    let ptrActive = false;
+    window.addEventListener('touchstart', (e) => {
+      if (window.scrollY === 0 && e.touches.length === 1) {
+        ptrStartY = e.touches[0].clientY;
+        ptrActive = true;
+      }
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!ptrActive) return;
+      if (e.touches[0].clientY - ptrStartY > 75) $('ptr-indicator').classList.add('show');
+    }, { passive: true });
+    window.addEventListener('touchend', () => {
+      if (!ptrActive) return;
+      ptrActive = false;
+      if ($('ptr-indicator').classList.contains('show')) {
+        $('ptr-indicator').classList.remove('show');
+        fetchPatchStatus(false);
+        fetchMemoryReport();
+        loadFleet(false);
+      }
+    });
+
+    // Offline / Online listeners
+    function syncOnlineBanner() {
+      $('offline-banner').classList.toggle('show', !navigator.onLine);
+    }
+    window.addEventListener('online', () => { syncOnlineBanner(); fetchPatchStatus(false); fetchMemoryReport(); });
+    window.addEventListener('offline', syncOnlineBanner);
+
+    // Service Worker update toast
+    $('btn-apply-update').addEventListener('click', () => {
+      if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      else window.location.reload();
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (reg.waiting) { waitingWorker = reg.waiting; $('update-banner').classList.add('show'); }
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              waitingWorker = nw;
+              $('update-banner').classList.add('show');
+            }
+          });
+        });
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+    }
+
     // Buttons & settings
     $('btn-poll-now').addEventListener('click', () => fetchPatchStatus(true));
     $('btn-refresh-patch').addEventListener('click', () => fetchPatchStatus(false));
-    $('btn-refresh-fleet').addEventListener('click', () => { loadFleet(); fetchMemoryReport(); });
+    $('btn-refresh-fleet').addEventListener('click', () => { loadFleet(true); fetchMemoryReport(); });
     $('btn-refresh-mem').addEventListener('click', () => fetchMemoryReport());
     $('btn-pause-log').addEventListener('click', () => {
       paused = !paused;
@@ -1132,16 +1585,16 @@
       appendTerminal('SYSTEM', 'Saved AI Memory App credentials. Syncing all tabs...');
       fetchPatchStatus(false);
       fetchMemoryReport();
-      loadFleet();
+      loadFleet(false);
     });
 
     // Init
+    syncOnlineBanner();
+    updateAlertBtn();
     if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-    appendTerminal('SYSTEM', 'App Factory unified dashboard ready (AI Memory App v5.3).');
-    loadFleet();
+    activateTab(localStorage.getItem(LS_TAB) || 'tab-factory');
+    appendTerminal('SYSTEM', 'App Factory v1.1.0 initialized (AI Memory App v5.3).');
+    loadFleet(false);
     if (getConfig().token) {
       fetchPatchStatus(false);
       fetchMemoryReport();

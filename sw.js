@@ -1,8 +1,14 @@
-const CACHE_NAME = 'app-factory-pwa-v1.0.2';
+const CACHE_NAME = 'app-factory-pwa-v1.1.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL)));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -18,7 +24,8 @@ self.addEventListener('fetch', (event) => {
     event.request.method !== 'GET' ||
     url.includes('script.google.com') ||
     url.includes('script.googleusercontent.com') ||
-    url.includes('api.github.com')
+    url.includes('api.github.com') ||
+    url.includes('.run.app')
   ) {
     return;
   }
