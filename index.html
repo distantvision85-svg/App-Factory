@@ -259,8 +259,9 @@
       font-size: 11px;
       color: #94a3b8;
     }
-    .term-dots { display: flex; align-items: center; gap: 5px; }
-    .term-dots span { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .term-dots { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .term-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .term-title { font-weight: 800; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.03em; }
     .term-actions { display: flex; gap: 6px; }
     .term-btn {
       background: #1e293b;
@@ -476,10 +477,10 @@
         <div class="terminal-wrap">
           <div class="terminal-bar">
             <div class="term-dots">
-              <span style="background:#f43f5e;"></span>
-              <span style="background:#f59e0b;"></span>
-              <span style="background:#10b981;"></span>
-              <span style="margin-left:6px;font-weight:800;color:#cbd5e1;">LIVE PIPELINE TERMINAL</span>
+              <span class="term-dot" style="background:#f43f5e;"></span>
+              <span class="term-dot" style="background:#f59e0b;"></span>
+              <span class="term-dot" style="background:#10b981;"></span>
+              <span class="term-title">LIVE PIPELINE TERMINAL</span>
             </div>
             <div class="term-actions">
               <button class="term-btn" id="btn-pause-log">Pause</button>
