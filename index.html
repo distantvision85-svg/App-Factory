@@ -175,7 +175,36 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
     }
+    .log-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .log-card.warn {
+      background: rgba(245, 158, 11, 0.11);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .log-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .log-card-title { font-size: 13px; font-weight: 800; color: var(--text); }
+    .log-card-ts { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .log-card-status { font-size: 12px; font-weight: 600; color: var(--cyan); line-height: 1.4; overflow-wrap: anywhere; }
+    .log-card-details { font-size: 12px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
     .badge.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
     .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
     .badge.err { background: rgba(244, 63, 94, 0.18); color: var(--red); }
@@ -956,7 +985,7 @@
         fidEl.appendChild(s);
       });
 
-      // Change-Log & Alerts
+      // Change-Log & Alerts (stacked mobile-safe cards)
       const clEl = $('changelog-list');
       clEl.innerHTML = '';
       const logs = (state.operationalState && state.operationalState.recentChangeLog) || [];
@@ -964,25 +993,23 @@
         clEl.innerHTML = '<div class="item-sub">No recent change-log entries.</div>';
       } else {
         logs.slice(0, 8).forEach((entry) => {
-          const isWarn = /review|flag|fail|err/i.test(entry.status || '');
+          const statusStr = String(entry.status || 'OK').trim();
+          const isWarn = /review|flag|fail|err/i.test(statusStr);
+          const isShortBadge = statusStr.length <= 22;
+          const detailsStr = String(entry.details || '').trim();
+          const shortDetails = detailsStr.length > 220 ? (detailsStr.slice(0, 220) + '…') : detailsStr;
           const box = document.createElement('div');
-          box.className = isWarn ? 'alert-box warn' : 'item-row';
-          if (isWarn) {
-            box.innerHTML =
-              '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                '<strong>' + escapeHtml(entry.event) + '</strong>' +
-                '<span class="badge warn">' + escapeHtml(entry.status) + '</span>' +
-              '</div>' +
-              '<div>' + escapeHtml(entry.details || '') + '</div>' +
-              '<div class="item-sub" style="margin-top:4px;">' + escapeHtml(entry.timestamp || '') + '</div>';
-          } else {
-            box.innerHTML =
-              '<div class="item-main">' +
-                '<div class="item-name">' + escapeHtml(entry.event) + '</div>' +
-                '<div class="item-sub">' + escapeHtml(entry.details || '') + ' • ' + escapeHtml(entry.timestamp || '') + '</div>' +
-              '</div>' +
-              '<span class="badge ok">' + escapeHtml(entry.status || 'OK') + '</span>';
-          }
+          box.className = 'log-card' + (isWarn ? ' warn' : '');
+          box.innerHTML =
+            '<div class="log-card-head">' +
+              '<span class="log-card-title">' + escapeHtml(entry.event || 'Event') + '</span>' +
+              (isShortBadge
+                ? '<span class="badge ' + (isWarn ? 'warn' : 'ok') + '">' + escapeHtml(statusStr) + '</span>'
+                : '<span class="log-card-ts">' + escapeHtml(entry.timestamp || '') + '</span>') +
+            '</div>' +
+            (!isShortBadge ? '<div class="log-card-status">' + escapeHtml(statusStr) + '</div>' : '') +
+            (shortDetails ? '<div class="log-card-details">' + escapeHtml(shortDetails) + '</div>' : '') +
+            (isShortBadge && entry.timestamp ? '<div class="log-card-ts">' + escapeHtml(entry.timestamp) + '</div>' : '');
           clEl.appendChild(box);
         });
       }
