@@ -6,5 +6,5 @@ Installable mobile-first PWA combining:
 3. **AI Memory** — Live `statusReport` dashboard (GSS model fidelity & pending queues, System Change-Log, maintenance alerts, and confirmed one-tap maintenance actions).
 
 ## Setup (GitHub Pages)
-1. Upload all 6 files in this package to the root of your public `patch-handler` (or `app-factory`) GitHub repo and enable **Settings -> Pages -> Deploy from `main` (root)**.
+1. Upload all 6 files in this package to the root of your public `App-Factory` GitHub repo and enable **Settings -> Pages -> Deploy from `main` (root)**.
 2. Open the live GitHub Pages URL in Android Chrome, tap the gear icon (`⚙`), paste your `APP_API_TOKEN` (stored only in local browser storage; never committed to GitHub), and tap **Add to Home screen**.
