@@ -506,7 +506,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory <span class="ver-tag">v1.1.0</span></h1>
+      <h1>App Factory <span class="ver-tag">v1.2.1</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
@@ -530,6 +530,10 @@
   <main>
     <!-- TAB 1: APP FACTORY -->
     <section class="tab-pane active" id="tab-factory">
+      <div class="top-banner offline" id="pat-expiry-banner" style="margin:0 0 12px;">
+        <span id="pat-expiry-text">GitHub PAT expiring soon.</span>
+        <a class="btn sm" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Renew ↗</a>
+      </div>
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">Cloud Run Backend</h2>
@@ -720,6 +724,10 @@
         <label for="inp-token">APP_API_TOKEN (saved locally on device)</label>
         <input id="inp-token" type="password" placeholder="Paste your APP_API_TOKEN" autocomplete="off" />
       </div>
+      <div class="field">
+        <label for="inp-pat-expiry">GitHub PAT Expiry Date (optional 14-day heads-up)</label>
+        <input id="inp-pat-expiry" type="date" />
+      </div>
       <div class="btn-row" style="justify-content:flex-end;">
         <button class="btn" id="btn-cancel-settings">Cancel</button>
         <button class="btn primary" id="btn-save-settings">Save &amp; Connect</button>
@@ -741,6 +749,8 @@
     const LS_TAB = 'af_active_tab';
     const LS_ALERTS = 'af_alerts_on';
     const LS_FLEET_CACHE = 'af_fleet_cache_v1';
+    const LS_PAT_EXPIRY = 'af_pat_expiry';
+    const BACKEND_REPOS = ['ai-memory-app', 'apps-backend'];
     const FLEET_TTL_MS = 15 * 60 * 1000;
 
     let pollTimer = null;
@@ -846,15 +856,20 @@
     // Rate-limit-safe Fleet loader with 15-min localStorage cache
     function renderFleetCards(repos, sourceLabel) {
       const grid = $('fleet-grid');
-      const pagesRepos = repos.filter((r) => r.has_pages || KNOWN_APPS.includes(r.name));
-      $('fleet-count').textContent = String(pagesRepos.length);
+      const fleetRepos = repos.filter((r) => r.has_pages || KNOWN_APPS.includes(r.name) || BACKEND_REPOS.includes(r.name));
+      const pagesCount = fleetRepos.filter((r) => !BACKEND_REPOS.includes(r.name)).length;
+      $('fleet-count').textContent = String(pagesCount);
       $('fleet-cache-meta').textContent = sourceLabel;
       grid.innerHTML = '';
-      pagesRepos.forEach((r) => {
+      fleetRepos.forEach((r) => {
+        const isBackend = BACKEND_REPOS.includes(r.name);
         const idx = (lastErrorIndex.repos || {})[r.name];
-        const badgeCls = idx ? (idx.status === 'RESOLVED' ? 'ok' : 'err') : 'info';
-        const badgeTxt = idx ? (idx.version || idx.status) : 'LIVE';
-        const pagesUrl = 'https://' + DEFAULT_OWNER + '.github.io/' + encodeURIComponent(r.name) + '/';
+        const badgeCls = idx ? (idx.status === 'RESOLVED' ? 'ok' : 'err') : (isBackend ? 'warn' : 'info');
+        const badgeTxt = idx ? (idx.version || idx.status) : (isBackend ? 'BACKEND' : 'LIVE');
+        const primaryUrl = isBackend
+          ? (r.name === 'apps-backend' ? CLOUD_RUN_HEALTH_URL : (getConfig().url + '?action=ui'))
+          : ('https://' + DEFAULT_OWNER + '.github.io/' + encodeURIComponent(r.name) + '/');
+        const primaryLbl = isBackend ? (r.name === 'apps-backend' ? 'Health ↗' : 'UI ↗') : 'Open ↗';
         const repoUrl = 'https://github.com/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name);
         const actionsUrl = repoUrl + '/actions';
         const card = document.createElement('div');
@@ -865,11 +880,11 @@
               '<div class="app-name">' + escapeHtml(r.name) + '</div>' +
               '<span class="badge ' + badgeCls + '">' + escapeHtml(badgeTxt) + '</span>' +
             '</div>' +
-            '<div class="app-desc" style="margin-top:4px;">' + escapeHtml(r.description || 'GitHub Pages web application') + '</div>' +
+            '<div class="app-desc" style="margin-top:4px;">' + escapeHtml(r.description || (isBackend ? 'Cloud backend service' : 'GitHub Pages web application')) + '</div>' +
           '</div>' +
           '<div class="app-meta"><span>Updated ' + fmtRel(r.pushed_at || (idx && idx.updated_at)) + '</span></div>' +
           '<div class="btn-row" style="margin-top:2px;">' +
-            '<a class="btn primary sm" style="flex:1;" href="' + pagesUrl + '" target="_blank" rel="noopener">Open ↗</a>' +
+            '<a class="btn primary sm" style="flex:1;" href="' + primaryUrl + '" target="_blank" rel="noopener">' + primaryLbl + '</a>' +
             '<a class="btn sm" href="' + actionsUrl + '" target="_blank" rel="noopener">Actions</a>' +
             '<a class="btn sm" href="' + repoUrl + '" target="_blank" rel="noopener">Repo</a>' +
           '</div>';
@@ -911,6 +926,43 @@
       }
     }
 
+    function renderPatExpiryBanner() {
+      const raw = localStorage.getItem(LS_PAT_EXPIRY) || '';
+      const el = $('pat-expiry-banner');
+      if (!raw) { el.classList.remove('show'); return; }
+      const days = Math.ceil((new Date(raw + 'T23:59:59').getTime() - Date.now()) / 86400000);
+      if (isNaN(days) || days > 14) { el.classList.remove('show'); return; }
+      $('pat-expiry-text').textContent = days <= 0
+        ? 'GitHub PAT expired (' + raw + ') — renew to keep Patch Handler live.'
+        : 'GitHub PAT expires in ' + days + ' day' + (days === 1 ? '' : 's') + ' (' + raw + ').';
+      el.classList.add('show');
+    }
+
+    function appendRetrievalChips(healthJson) {
+      if (!healthJson || !healthJson.retrieval) return;
+      const engEl = $('cr-engines');
+      engEl.querySelectorAll('.ret-chip').forEach((n) => n.remove());
+      const r = healthJson.retrieval;
+      const chips = [
+        { cls: r.fastembed ? 'ok' : 'warn', txt: r.fastembed ? 'FastEmbed ONNX' : 'Hash-384 Fallback' },
+        { cls: 'cyan', txt: 'BM25 + ' + String(r.fusion || 'RRF').toUpperCase() }
+      ];
+      if (healthJson.version) chips.unshift({ cls: 'cyan', txt: 'v' + healthJson.version });
+      chips.forEach((c) => {
+        const s = document.createElement('span');
+        s.className = 'chip ret-chip ' + c.cls;
+        s.textContent = c.txt;
+        engEl.appendChild(s);
+      });
+    }
+
+    async function probeCloudRunRetrieval() {
+      try {
+        const res = await fetch(CLOUD_RUN_HEALTH_URL, { method: 'GET' });
+        if (res.ok) appendRetrievalChips(await res.json());
+      } catch {}
+    }
+
     // Wake Cloud Run button
     $('btn-wake-cr').addEventListener('click', async () => {
       const btn = $('btn-wake-cr');
@@ -921,6 +973,9 @@
       try {
         const res = await fetch(CLOUD_RUN_HEALTH_URL, { method: 'GET' });
         const ms = Math.round(performance.now() - t0);
+        if (res.ok) {
+          try { appendRetrievalChips(await res.json()); } catch {}
+        }
         msg.textContent = res.ok ? ('Awake (' + ms + ' ms)') : ('HTTP ' + res.status + ' (' + ms + ' ms)');
       } catch {
         // Fallback via AI Memory statusReport if CORS blocks direct ping
@@ -1573,6 +1628,7 @@
       const cfg = getConfig();
       $('inp-url').value = cfg.url;
       $('inp-token').value = cfg.token;
+      $('inp-pat-expiry').value = localStorage.getItem(LS_PAT_EXPIRY) || '';
       $('settings-modal').classList.add('open');
     });
     $('btn-cancel-settings').addEventListener('click', () => $('settings-modal').classList.remove('open'));
@@ -1580,8 +1636,10 @@
       const url = $('inp-url').value.trim() || DEFAULT_EXEC_URL;
       localStorage.setItem(LS_URL, url);
       localStorage.setItem(LS_TOKEN, $('inp-token').value.trim());
+      localStorage.setItem(LS_PAT_EXPIRY, $('inp-pat-expiry').value.trim());
       $('btn-native-ui').href = url + '?action=ui';
       $('settings-modal').classList.remove('open');
+      renderPatExpiryBanner();
       appendTerminal('SYSTEM', 'Saved AI Memory App credentials. Syncing all tabs...');
       fetchPatchStatus(false);
       fetchMemoryReport();
@@ -1591,9 +1649,11 @@
     // Init
     syncOnlineBanner();
     updateAlertBtn();
+    renderPatExpiryBanner();
+    probeCloudRunRetrieval();
     if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
     activateTab(localStorage.getItem(LS_TAB) || 'tab-factory');
-    appendTerminal('SYSTEM', 'App Factory v1.1.0 initialized (AI Memory App v5.3).');
+    appendTerminal('SYSTEM', 'App Factory v1.2.1 initialized (AI Memory App v5.3).');
     loadFleet(false);
     if (getConfig().token) {
       fetchPatchStatus(false);
