@@ -1,0 +1,36 @@
+name: Validate App-Factory PWA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check required PWA files & JSON
+        run: |
+          for f in index.html sw.js manifest.webmanifest icon-192.png icon-512.png; do
+            test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
+          done
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+
+      - name: Syntax-check service worker & inline scripts
+        run: |
+          node --check sw.js
+          node - << 'NODE_EOF'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const blocks = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+          if (!blocks.length) throw new Error('No inline script blocks found');
+          blocks.forEach((m) => new Function(m[1]));
+          console.log(`Checked ${blocks.length} inline script block(s).`);
+          NODE_EOF
