@@ -506,7 +506,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory <span class="ver-tag">v1.2.1</span></h1>
+      <h1>App Factory <span class="ver-tag">v1.2.3</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
@@ -1653,7 +1653,7 @@
     probeCloudRunRetrieval();
     if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
     activateTab(localStorage.getItem(LS_TAB) || 'tab-factory');
-    appendTerminal('SYSTEM', 'App Factory v1.2.1 initialized (AI Memory App v5.3).');
+    appendTerminal('SYSTEM', 'App Factory v1.2.3 initialized (AI Memory App v5.3).');
     loadFleet(false);
     if (getConfig().token) {
       fetchPatchStatus(false);

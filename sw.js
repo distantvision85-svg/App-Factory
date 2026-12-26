@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-factory-pwa-v1.2.1';
+const CACHE_NAME = 'app-factory-pwa-v1.2.3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
