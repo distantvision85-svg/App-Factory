@@ -506,7 +506,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory <span class="ver-tag">v1.2.3</span></h1>
+      <h1>App Factory <span class="ver-tag">v1.2.4</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
@@ -783,7 +783,9 @@
 
     function fmtRel(iso) {
       if (!iso) return '—';
-      const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+      const t = new Date(iso).getTime();
+      if (Number.isNaN(t)) return '—';
+      const sec = Math.max(0, Math.round((Date.now() - t) / 1000));
       if (sec < 60) return sec + 's ago';
       if (sec < 3600) return Math.round(sec / 60) + 'm ago';
       if (sec < 86400) return Math.round(sec / 3600) + 'h ago';
@@ -1213,7 +1215,7 @@
             '</div>' +
             '<div class="log-card-details">' + escapeHtml(r.patch_name || '') + ' • Retries ' + (r.auto_fix_retries || 0) + '/3 • ' + fmtRel(r.updated_at) + '</div>' +
             (r.log_tail ? '<pre class="code-tail">' + escapeHtml(r.log_tail.slice(-600)) + '</pre>' : '') +
-            (r.run_url ? '<div class="btn-row" style="margin-top:4px;"><a class="btn sm" href="' + escapeHtml(r.run_url) + '" target="_blank" rel="noopener">Runner Log ↗</a></div>' : '');
+            (r.run_url && /^https?:\/\//i.test(r.run_url) ? '<div class="btn-row" style="margin-top:4px;"><a class="btn sm" href="' + escapeHtml(r.run_url) + '" target="_blank" rel="noopener">Runner Log ↗</a></div>' : '');
           repoList.appendChild(card);
         });
       }
