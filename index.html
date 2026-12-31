@@ -12,7 +12,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory <span class="ver-tag">v1.3.0</span></h1>
+      <h1>App Factory <span class="ver-tag">v1.3.1</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
@@ -48,7 +48,7 @@
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-val" id="cr-status">—</div><div class="kpi-lbl">API Health</div></div>
           <div class="kpi"><div class="kpi-val" id="cr-workers">—</div><div class="kpi-lbl">Workers</div></div>
-          <div class="kpi"><div class="kpi-val" id="fleet-count">9</div><div class="kpi-lbl">Pages Apps</div></div>
+          <div class="kpi"><div class="kpi-val" id="fleet-count">9</div><div class="kpi-lbl">Fleet Apps</div></div>
         </div>
         <div class="chip-row" id="cr-engines"></div>
         <div class="btn-row">
@@ -66,6 +66,13 @@
             <button class="btn sm" id="btn-check-ci" title="Fetch latest GitHub Actions status (10m cache)">✓ CI Check</button>
             <button class="btn sm" id="btn-refresh-fleet">↻ Sync</button>
           </div>
+        </div>
+        <div class="chip-row" id="fleet-filters" style="margin-bottom:10px;">
+          <button class="chip cyan" data-fleet-filter="all" style="cursor:pointer;">All</button>
+          <button class="chip" data-fleet-filter="pages" style="cursor:pointer;">Web</button>
+          <button class="chip" data-fleet-filter="native" style="cursor:pointer;">Android</button>
+          <button class="chip" data-fleet-filter="backend" style="cursor:pointer;">Backend</button>
+          <button class="chip" data-fleet-filter="errors" style="cursor:pointer;">Errors</button>
         </div>
         <div class="fleet-grid" id="fleet-grid">
           <div class="item-sub">Loading GitHub Pages apps...</div>
@@ -262,6 +269,12 @@
     const FLEET_TTL_MS = 15 * 60 * 1000;
     const CI_TTL_MS = 10 * 60 * 1000;
     let lastFleetRepos = [];
+    let lastFleetSourceLabel = '';
+    let activeFleetFilter = 'all';
+    let lastHealthJson = null;
+    let patchFetchInFlight = false;
+    const pagesRunCache = { key: '', ts: 0, data: null };
+    const PAGES_RUN_IDLE_TTL_MS = 90 * 1000;
 
     let pollTimer = null;
     let paused = false;
@@ -413,11 +426,22 @@
       const grid = $('fleet-grid');
       const fleetRepos = AF_UTILS.filterFleetRepos(repos);
       lastFleetRepos = fleetRepos;
+      lastFleetSourceLabel = sourceLabel || lastFleetSourceLabel;
       const appCount = fleetRepos.filter((r) => !BACKEND_REPOS.includes(r.name)).length;
       $('fleet-count').textContent = String(appCount);
-      $('fleet-cache-meta').textContent = sourceLabel;
+      $('fleet-cache-meta').textContent = lastFleetSourceLabel;
       grid.innerHTML = '';
-      fleetRepos.forEach((r) => {
+      const visibleRepos = fleetRepos.filter((r) => {
+        if (activeFleetFilter === 'all') return true;
+        const idx = (lastErrorIndex.repos || {})[r.name];
+        if (activeFleetFilter === 'errors') return Boolean(idx && idx.status && idx.status !== 'RESOLVED');
+        return AF_UTILS.classifyRepo(r, { owner: DEFAULT_OWNER }).kind === activeFleetFilter;
+      });
+      if (!visibleRepos.length) {
+        grid.innerHTML = '<div class="item-sub">No repos match filter "' + escapeHtml(activeFleetFilter) + '".</div>';
+        return;
+      }
+      visibleRepos.forEach((r) => {
         const meta = AF_UTILS.classifyRepo(r, {
           owner: DEFAULT_OWNER,
           cloudRunHealthUrl: CLOUD_RUN_HEALTH_URL,
@@ -463,7 +487,7 @@
             return;
           }
         }
-        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=30&sort=updated');
+        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=100&sort=updated');
         if (res.ok) {
           const repos = await res.json();
           if (Array.isArray(repos) && repos.length) {
@@ -489,6 +513,15 @@
     if ($('btn-check-ci')) {
       $('btn-check-ci').addEventListener('click', () => loadFleetCiStatus(lastFleetRepos, true));
     }
+    document.querySelectorAll('[data-fleet-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFleetFilter = btn.getAttribute('data-fleet-filter') || 'all';
+        document.querySelectorAll('[data-fleet-filter]').forEach((b) => {
+          b.classList.toggle('cyan', b.getAttribute('data-fleet-filter') === activeFleetFilter);
+        });
+        if (lastFleetRepos.length) renderFleetCards(lastFleetRepos, lastFleetSourceLabel);
+      });
+    });
 
     function renderPatExpiryBanner() {
       const raw = localStorage.getItem(LS_PAT_EXPIRY) || '';
@@ -520,10 +553,27 @@
       });
     }
 
+    function applyDirectCloudRunHealth(healthJson) {
+      if (!healthJson) return;
+      lastHealthJson = healthJson;
+      const ok = healthJson.status === 'ok' || Boolean(healthJson.ok);
+      if ($('cr-badge')) {
+        $('cr-badge').className = 'badge ' + (ok ? 'ok' : 'err');
+        $('cr-badge').textContent = ok ? 'HEALTHY' : 'OFFLINE';
+      }
+      if ($('cr-status') && $('cr-status').textContent === '—') {
+        $('cr-status').textContent = ok ? '200 OK' : 'ERR';
+      }
+      if ($('cr-workers') && $('cr-workers').textContent === '—' && healthJson.workers != null) {
+        $('cr-workers').textContent = String(healthJson.workers);
+      }
+      appendRetrievalChips(healthJson);
+    }
+
     async function probeCloudRunRetrieval() {
       try {
         const res = await fetch(CLOUD_RUN_HEALTH_URL, { method: 'GET' });
-        if (res.ok) appendRetrievalChips(await res.json());
+        if (res.ok) applyDirectCloudRunHealth(await res.json());
       } catch {}
     }
 
@@ -538,7 +588,7 @@
         const res = await fetch(CLOUD_RUN_HEALTH_URL, { method: 'GET' });
         const ms = Math.round(performance.now() - t0);
         if (res.ok) {
-          try { appendRetrievalChips(await res.json()); } catch {}
+          try { applyDirectCloudRunHealth(await res.json()); } catch {}
         }
         msg.textContent = res.ok ? ('Awake (' + ms + ' ms)') : ('HTTP ' + res.status + ' (' + ms + ' ms)');
       } catch {
@@ -551,15 +601,18 @@
       }
     });
 
-    async function fetchPublicPagesRun(owner, repoName) {
+    async function fetchPublicPagesRun(owner, repoName, bypassCache) {
       if (!owner || !repoName) return null;
+      const cacheKey = owner + '/' + repoName;
+      if (!bypassCache && pagesRunCache.key === cacheKey && (Date.now() - pagesRunCache.ts) < PAGES_RUN_IDLE_TTL_MS) {
+        return pagesRunCache.data;
+      }
       try {
         const res = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repoName) + '/actions/runs?per_page=1');
-        if (!res.ok) return null;
+        if (!res.ok) return pagesRunCache.key === cacheKey ? pagesRunCache.data : null;
         const json = await res.json();
         const r = (json.workflow_runs || [])[0];
-        if (!r) return null;
-        return {
+        const parsed = r ? {
           id: r.id,
           name: r.name,
           status: r.status,
@@ -567,8 +620,12 @@
           head_sha: r.head_sha ? r.head_sha.slice(0, 7) : '',
           updated_at: r.updated_at,
           html_url: r.html_url
-        };
-      } catch { return null; }
+        } : null;
+        pagesRunCache.key = cacheKey;
+        pagesRunCache.ts = Date.now();
+        pagesRunCache.data = parsed;
+        return parsed;
+      } catch { return pagesRunCache.key === cacheKey ? pagesRunCache.data : null; }
     }
 
     async function normalizePatchPayload(raw) {
@@ -591,9 +648,23 @@
         }
       }
 
-      const pagesRun = targetRepo ? await fetchPublicPagesRun(owner, targetRepo) : null;
-      const pagesUrl = targetRepo ? ('https://' + owner + '.github.io/' + targetRepo + '/') : '';
-      const hasOpenErr = Object.keys(repos).some((k) => repos[k] && repos[k].status && repos[k].status !== 'RESOLVED');
+      const hasActiveWork = inflight.length > 0 || pending.length > 0;
+      const pagesRun = targetRepo ? await fetchPublicPagesRun(owner, targetRepo, hasActiveWork) : null;
+      const targetMeta = targetRepo ? AF_UTILS.classifyRepo({ name: targetRepo }, { owner, cloudRunHealthUrl: CLOUD_RUN_HEALTH_URL, execUrl: getConfig().url }) : null;
+      const pagesUrl = targetMeta ? targetMeta.primaryUrl : '';
+      const deployStepName = targetMeta ? (targetMeta.kind === 'native' ? 'Android Release' : (targetMeta.kind === 'backend' ? 'Backend Deploy' : 'GitHub Pages Deploy')) : 'GitHub Pages Deploy';
+      const latestResolvedTs = Object.keys(repos).reduce((best, k) => {
+        const r = repos[k];
+        if (r && r.status === 'RESOLVED' && (r.updated_at || '') > best) return r.updated_at || '';
+        return best;
+      }, '');
+      const openErrKeys = Object.keys(repos).filter((k) => {
+        const r = repos[k];
+        if (!r || !r.status || r.status === 'RESOLVED') return false;
+        if (r.error_code === 'REPO_NOT_FOUND' && latestResolvedTs && (r.updated_at || '') < latestResolvedTs) return false;
+        return true;
+      });
+      const hasOpenErr = openErrKeys.length > 0;
 
       let state = 'idle';
       let percent = latestRepo ? 100 : 0;
@@ -606,7 +677,7 @@
       const step1 = { number: 1, name: 'Drive Trigger', status: raw.triggerInstalled === false ? 'queued' : 'completed', conclusion: raw.triggerInstalled === false ? 'failure' : 'success' };
       const step2 = { number: 2, name: 'Queue Patch', status: 'queued', conclusion: null };
       const step3 = { number: 3, name: 'Cloud Runner QA', status: 'queued', conclusion: null };
-      const step4 = { number: 4, name: 'GitHub Pages Deploy', status: 'queued', conclusion: null };
+      const step4 = { number: 4, name: deployStepName, status: 'queued', conclusion: null };
       const step5 = { number: 5, name: 'Webhook & Archive', status: 'queued', conclusion: null };
 
       if (inflight.length > 0) {
@@ -625,14 +696,14 @@
       } else if (pagesRun && (pagesRun.status === 'queued' || pagesRun.status === 'in_progress')) {
         state = 'deploying';
         percent = pagesRun.status === 'queued' ? 90 : 96;
-        stage = 'Deploying ' + targetRepo + ' to GitHub Pages...';
+        stage = 'Deploying ' + targetRepo + ' (' + deployStepName + ')...';
         step2.status = 'completed'; step2.conclusion = 'success';
         step3.status = 'completed'; step3.conclusion = 'success';
         step4.status = 'in_progress';
       } else if (hasOpenErr) {
         state = 'error';
         percent = 100;
-        const badName = Object.keys(repos).find((k) => repos[k] && repos[k].status !== 'RESOLVED');
+        const badName = openErrKeys[0];
         const bad = repos[badName];
         stage = 'Error: ' + badName + ' (' + (bad.error_code || bad.status) + ')';
         patchName = bad.patch_name || patchName;
@@ -711,8 +782,12 @@
       else runBtn.style.display = 'none';
 
       const pagesBtn = $('btn-pages-link');
-      if (p.pages_url) { pagesBtn.href = p.pages_url; pagesBtn.style.display = 'inline-flex'; }
-      else pagesBtn.style.display = 'none';
+      if (p.pages_url) {
+        const tMeta = p.target_repo ? AF_UTILS.classifyRepo({ name: p.target_repo }, { owner: DEFAULT_OWNER, cloudRunHealthUrl: CLOUD_RUN_HEALTH_URL, execUrl: getConfig().url }) : null;
+        pagesBtn.href = p.pages_url;
+        pagesBtn.textContent = tMeta ? tMeta.primaryLabel : 'Live App ↗';
+        pagesBtn.style.display = 'inline-flex';
+      } else pagesBtn.style.display = 'none';
 
       const grid = $('steps-grid');
       grid.innerHTML = '';
@@ -732,7 +807,7 @@
             s.conclusion === 'failure' ? 'ERROR' : 'RUNNER',
             'Step ' + s.number + ': ' + s.name + ' (' + (s.conclusion || s.status) + ')',
             s.completed_at || s.started_at,
-            'step-' + s.number + '-' + s.status + '-' + (s.conclusion || '')
+            (p.patch_name || 'idle') + '-step-' + s.number + '-' + s.status + '-' + (s.conclusion || '')
           );
         }
       });
@@ -782,6 +857,7 @@
         });
       }
 
+      if (lastFleetRepos.length) renderFleetCards(lastFleetRepos, lastFleetSourceLabel);
       scheduleNextPoll(active ? 4000 : 20000);
     }
 
@@ -808,6 +884,7 @@
         s.textContent = e;
         engEl.appendChild(s);
       });
+      if (lastHealthJson) appendRetrievalChips(lastHealthJson);
 
       // GSS Pipeline
       const gss = state.gssPipeline || {};
@@ -844,6 +921,8 @@
           });
           sc.appendChild(btn);
         });
+      } else {
+        $('sample-pending-wrap').style.display = 'none';
       }
 
       // Active Alerts & Expandable Change-Log
@@ -1038,12 +1117,15 @@
 
     function scheduleNextPoll(ms) {
       if (pollTimer) clearTimeout(pollTimer);
+      if (document.hidden) return;
       pollTimer = setTimeout(() => fetchPatchStatus(false), ms);
     }
 
     async function fetchPatchStatus(triggerPoll) {
       const cfg = getConfig();
       if (!cfg.token) { setPill('', 'SETUP'); return; }
+      if (patchFetchInFlight && !triggerPoll) return;
+      patchFetchInFlight = true;
       try {
         if (triggerPoll) {
           $('btn-poll-now').disabled = true;
@@ -1070,6 +1152,7 @@
         appendTerminal('ERROR', 'Fetch failed: ' + (err && err.message ? err.message : err));
         scheduleNextPoll(15000);
       } finally {
+        patchFetchInFlight = false;
         $('btn-poll-now').disabled = false;
       }
     }
@@ -1196,6 +1279,21 @@
       $('settings-modal').classList.add('open');
     });
     $('btn-cancel-settings').addEventListener('click', () => $('settings-modal').classList.remove('open'));
+    $('settings-modal').addEventListener('click', (e) => {
+      if (e.target === $('settings-modal')) $('settings-modal').classList.remove('open');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && $('settings-modal').classList.contains('open')) {
+        $('settings-modal').classList.remove('open');
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (pollTimer) clearTimeout(pollTimer);
+      } else if (getConfig().token) {
+        fetchPatchStatus(false);
+      }
+    });
     $('btn-save-settings').addEventListener('click', () => {
       const url = $('inp-url').value.trim() || DEFAULT_EXEC_URL;
       localStorage.setItem(LS_URL, url);
@@ -1217,7 +1315,8 @@
     probeCloudRunRetrieval();
     if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
     activateTab(localStorage.getItem(LS_TAB) || 'tab-factory');
-    appendTerminal('SYSTEM', 'App Factory v1.3.0 initialized (AI Memory App v5.3).');
+    $('btn-native-ui').href = getConfig().url + '?action=ui';
+    appendTerminal('SYSTEM', 'App Factory v1.3.1 initialized (AI Memory App v5.3).');
     loadFleet(false);
     if (getConfig().token) {
       fetchPatchStatus(false);

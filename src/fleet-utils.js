@@ -1,14 +1,14 @@
-// Pure, testable fleet & formatting helpers for App Factory PWA (v1.3.0)
+// Pure, testable fleet & formatting helpers for App Factory PWA (v1.3.1)
 (function (rootScope) {
   'use strict';
 
-  const APP_VERSION = 'v1.3.0';
+  const APP_VERSION = 'v1.3.1';
   const KNOWN_APPS = [
     'App-Factory', 'Insulation-Pro', 'Aegis-Paws', 'Distant-Vision-Global',
     'BC-Agate-Explorer', 'Bead-Wizard', 'RockID-Pro', 'MultiAxis-Cam', 'gun-smith-studio'
   ];
   const BACKEND_REPOS = ['ai-memory-app', 'apps-backend'];
-  const NATIVE_REPOS = ['Ultra-Amp'];
+  const NATIVE_REPOS = ['Ultra-Amp', 'Hall-of-Echoes', 'Ringer-Factory'];
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, (c) => (
@@ -28,6 +28,13 @@
     return Math.round(sec / 86400) + 'd ago';
   }
 
+  function isNativeRepo(repo) {
+    if (!repo || !repo.name) return false;
+    if (NATIVE_REPOS.includes(repo.name)) return true;
+    const lang = String(repo.language || '').toLowerCase();
+    return lang === 'kotlin' || lang === 'java';
+  }
+
   function filterFleetRepos(repos) {
     if (!Array.isArray(repos)) return [];
     const seen = new Set();
@@ -38,7 +45,7 @@
         r.has_pages ||
         KNOWN_APPS.includes(r.name) ||
         BACKEND_REPOS.includes(r.name) ||
-        NATIVE_REPOS.includes(r.name)
+        isNativeRepo(r)
       ) {
         seen.add(r.name);
         out.push(r);
@@ -64,7 +71,7 @@
       };
     }
 
-    if (NATIVE_REPOS.includes(name)) {
+    if (isNativeRepo(repo)) {
       return {
         kind: 'native',
         primaryUrl: 'https://github.com/' + owner + '/' + encodeURIComponent(name) + '/releases',
@@ -113,6 +120,7 @@
     KNOWN_APPS,
     BACKEND_REPOS,
     NATIVE_REPOS,
+    isNativeRepo,
     escapeHtml,
     fmtRel,
     filterFleetRepos,

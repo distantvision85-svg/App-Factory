@@ -48,12 +48,16 @@ test('filterFleetRepos dedupes and includes native Ultra-Amp alongside pages & b
     { name: 'Bead-Wizard', has_pages: true },
     { name: 'Bead-Wizard', has_pages: true },
     { name: 'Ultra-Amp', has_pages: false },
+    { name: 'Hall-of-Echoes', has_pages: false, language: 'Kotlin' },
+    { name: 'Ringer-Factory', has_pages: false, language: 'Kotlin' },
+    { name: 'Future-Droid-App', has_pages: false, language: 'Kotlin' },
     { name: 'apps-backend', has_pages: false },
     { name: 'unrelated-scratch', has_pages: false }
   ];
   const filtered = utils.filterFleetRepos(sample);
-  assert.deepEqual(filtered.map((r) => r.name), ['Bead-Wizard', 'Ultra-Amp', 'apps-backend']);
-  assert.equal(utils.buildFallbackRepos().length, 12);
+  assert.deepEqual(filtered.map((r) => r.name), ['Bead-Wizard', 'Ultra-Amp', 'Hall-of-Echoes', 'Ringer-Factory', 'Future-Droid-App', 'apps-backend']);
+  assert.equal(utils.classifyRepo({ name: 'Future-Droid-App', language: 'Kotlin' }, { owner: 'distantvision85-svg' }).kind, 'native');
+  assert.equal(utils.buildFallbackRepos().length, 14);
 });
 
 test('classifyCiRun maps GitHub Actions statuses accurately', () => {
@@ -70,7 +74,7 @@ test('PWA manifest, service worker, index.html, and weekly Dependabot contracts 
   assert.equal(manifest.icons.length, 4);
 
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("app-factory-pwa-v1.3.0"));
+  assert.ok(sw.includes("app-factory-pwa-v1.3.1"));
   assert.ok(sw.includes('./styles.css'));
   assert.ok(sw.includes('./src/fleet-utils.js'));
   assert.ok(sw.includes('resp.ok'));
@@ -79,7 +83,7 @@ test('PWA manifest, service worker, index.html, and weekly Dependabot contracts 
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(html.includes('./styles.css'));
   assert.ok(html.includes('./src/fleet-utils.js'));
-  assert.ok(html.includes('v1.3.0'));
+  assert.ok(html.includes('v1.3.1'));
   assert.ok(!html.includes('v1.2.3') && !html.includes('v1.2.4'));
 
   const dependabot = fs.readFileSync(path.join(root, '.github', 'dependabot.yml'), 'utf8');
