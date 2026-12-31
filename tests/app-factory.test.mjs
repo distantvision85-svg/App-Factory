@@ -74,7 +74,7 @@ test('PWA manifest, service worker, index.html, and weekly Dependabot contracts 
   assert.equal(manifest.icons.length, 4);
 
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("app-factory-pwa-v1.3.1"));
+  assert.ok(sw.includes("app-factory-pwa-v1.4.0"));
   assert.ok(sw.includes('./styles.css'));
   assert.ok(sw.includes('./src/fleet-utils.js'));
   assert.ok(sw.includes('resp.ok'));
@@ -83,9 +83,30 @@ test('PWA manifest, service worker, index.html, and weekly Dependabot contracts 
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(html.includes('./styles.css'));
   assert.ok(html.includes('./src/fleet-utils.js'));
-  assert.ok(html.includes('v1.3.1'));
+  assert.ok(html.includes('v1.4.0'));
   assert.ok(!html.includes('v1.2.3') && !html.includes('v1.2.4'));
 
   const dependabot = fs.readFileSync(path.join(root, '.github', 'dependabot.yml'), 'utf8');
   assert.ok(dependabot.includes('interval: "weekly"'));
+});
+
+test('pickLatestApkAsset extracts APK download metadata cleanly', () => {
+  const rel = {
+    tag_name: 'v2.63.0',
+    html_url: 'https://github.com/distantvision85-svg/Ultra-Amp/releases/tag/v2.63.0',
+    assets: [
+      { name: 'checksums.txt', browser_download_url: 'https://example.com/checksums.txt', size: 128 },
+      { name: 'Ultra-Amp-v2.63.0.apk', browser_download_url: 'https://example.com/Ultra-Amp-v2.63.0.apk', size: 15728640 }
+    ]
+  };
+  const info = utils.pickLatestApkAsset(rel);
+  assert.equal(info.tag, 'v2.63.0');
+  assert.equal(info.isApk, true);
+  assert.equal(info.url, 'https://example.com/Ultra-Amp-v2.63.0.apk');
+  assert.equal(info.sizeMb, '15.0');
+
+  const noApk = utils.pickLatestApkAsset({ tag_name: 'v1.0.0', html_url: 'https://example.com/rel', assets: [] });
+  assert.equal(noApk.isApk, false);
+  assert.equal(noApk.url, 'https://example.com/rel');
+  assert.equal(utils.pickLatestApkAsset(null), null);
 });

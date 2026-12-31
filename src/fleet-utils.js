@@ -1,8 +1,8 @@
-// Pure, testable fleet & formatting helpers for App Factory PWA (v1.3.1)
+// Pure, testable fleet & formatting helpers for App Factory PWA (v1.4.0)
 (function (rootScope) {
   'use strict';
 
-  const APP_VERSION = 'v1.3.1';
+  const APP_VERSION = 'v1.4.0';
   const KNOWN_APPS = [
     'App-Factory', 'Insulation-Pro', 'Aegis-Paws', 'Distant-Vision-Global',
     'BC-Agate-Explorer', 'Bead-Wizard', 'RockID-Pro', 'MultiAxis-Cam', 'gun-smith-studio'
@@ -107,6 +107,22 @@
     return { cls: 'info', label: 'CI —', url };
   }
 
+  function pickLatestApkAsset(release) {
+    if (!release || typeof release !== 'object') return null;
+    const tag = String(release.tag_name || '').trim();
+    const htmlUrl = String(release.html_url || '').trim();
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const apk = assets.find((a) => a && /\.apk$/i.test(String(a.name || '')) && a.browser_download_url) || null;
+    if (!tag && !apk && !htmlUrl) return null;
+    return {
+      tag: tag || 'latest',
+      url: apk ? String(apk.browser_download_url) : htmlUrl,
+      isApk: Boolean(apk),
+      assetName: apk ? String(apk.name) : '',
+      sizeMb: apk && apk.size ? (Number(apk.size) / (1024 * 1024)).toFixed(1) : ''
+    };
+  }
+
   function buildFallbackRepos() {
     return [
       ...KNOWN_APPS.map((name) => ({ name, description: 'GitHub Pages web application', pushed_at: '', has_pages: true })),
@@ -126,6 +142,7 @@
     filterFleetRepos,
     classifyRepo,
     classifyCiRun,
+    pickLatestApkAsset,
     buildFallbackRepos
   };
 

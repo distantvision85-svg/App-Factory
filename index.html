@@ -12,7 +12,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory <span class="ver-tag">v1.3.1</span></h1>
+      <h1>App Factory <span class="ver-tag">v1.4.0</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
@@ -226,6 +226,16 @@
     <button class="nav-btn" data-tab="tab-memory"><span class="nav-ico">🧠</span><span>AI Memory</span></button>
   </nav>
 
+  <!-- Inline Confirmation Bar & Toast (v1.4.0) -->
+  <div class="confirm-bar" id="confirm-bar" role="alertdialog" aria-live="polite">
+    <span class="confirm-msg" id="confirm-msg">Confirm action?</span>
+    <div style="display:flex;gap:6px;flex:0 0 auto;">
+      <button class="btn sm" id="btn-confirm-no">Cancel</button>
+      <button class="btn primary sm" id="btn-confirm-yes">Confirm</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-label="Connection Settings">
     <div class="modal-box">
@@ -237,6 +247,10 @@
       <div class="field">
         <label for="inp-token">APP_API_TOKEN (saved locally on device)</label>
         <input id="inp-token" type="password" placeholder="Paste your APP_API_TOKEN" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="inp-gh-pat">GitHub Read-Only PAT (optional, 5,000 req/hr &amp; private CI)</label>
+        <input id="inp-gh-pat" type="password" placeholder="github_pat_... (stored locally only)" autocomplete="off" />
       </div>
       <div class="field">
         <label for="inp-pat-expiry">GitHub PAT Expiry Date (optional 14-day heads-up)</label>
@@ -266,6 +280,9 @@
     const LS_FLEET_CACHE = 'af_fleet_cache_v1';
     const LS_CI_CACHE = 'af_ci_cache_v1';
     const LS_PAT_EXPIRY = 'af_pat_expiry';
+    const LS_GH_PAT = 'af_gh_pat';
+    const LS_REL_CACHE = 'af_releases_cache_v1';
+    const REL_TTL_MS = 30 * 60 * 1000;
     const FLEET_TTL_MS = 15 * 60 * 1000;
     const CI_TTL_MS = 10 * 60 * 1000;
     let lastFleetRepos = [];
@@ -292,6 +309,41 @@
         token: localStorage.getItem(LS_TOKEN) || ''
       };
     }
+
+    function ghHeaders() {
+      const pat = (localStorage.getItem(LS_GH_PAT) || '').trim();
+      return pat ? { Authorization: 'Bearer ' + pat, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' };
+    }
+
+    let toastTimer = null;
+    function showToast(msg, kind) {
+      const el = $('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'toast show' + (kind ? ' ' + kind : '');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    let confirmResolver = null;
+    function askInlineConfirm(msg) {
+      return new Promise((resolve) => {
+        if (confirmResolver) confirmResolver(false);
+        confirmResolver = resolve;
+        $('confirm-msg').textContent = msg;
+        $('confirm-bar').classList.add('show');
+      });
+    }
+    function closeInlineConfirm(ok) {
+      $('confirm-bar').classList.remove('show');
+      if (confirmResolver) {
+        const fn = confirmResolver;
+        confirmResolver = null;
+        fn(ok);
+      }
+    }
+    $('btn-confirm-yes').addEventListener('click', () => closeInlineConfirm(true));
+    $('btn-confirm-no').addEventListener('click', () => closeInlineConfirm(false));
 
     const escapeHtml = AF_UTILS.escapeHtml;
 
@@ -368,6 +420,53 @@
     });
 
     // Rate-limit-safe Fleet loader with 15-min localStorage cache + 10-min CI scorecard cache
+    function getCachedReleasesMap() {
+      try {
+        const raw = localStorage.getItem(LS_REL_CACHE);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.map && (Date.now() - parsed.ts) < REL_TTL_MS) return parsed.map;
+      } catch {}
+      return null;
+    }
+
+    function applyReleasesToCards(relMap) {
+      if (!relMap) return;
+      document.querySelectorAll('[data-apk-repo]').forEach((el) => {
+        const repoName = el.getAttribute('data-apk-repo');
+        const info = relMap[repoName];
+        if (!info || !info.url) return;
+        el.href = info.url;
+        el.textContent = info.isApk ? ('APK ' + info.tag + ' ↓') : (info.tag + ' ↗');
+        if (info.sizeMb) el.title = (info.assetName || repoName) + ' (' + info.sizeMb + ' MB)';
+        el.style.display = 'inline-flex';
+      });
+    }
+
+    async function loadAndroidReleases(repos, force) {
+      const cached = !force ? getCachedReleasesMap() : null;
+      if (cached) {
+        applyReleasesToCards(cached);
+        return;
+      }
+      const targets = AF_UTILS.filterFleetRepos(repos && repos.length ? repos : lastFleetRepos)
+        .filter((r) => AF_UTILS.isNativeRepo(r));
+      if (!targets.length) return;
+      const relMap = {};
+      await Promise.all(targets.map(async (r) => {
+        try {
+          const res = await fetch('https://api.github.com/repos/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name) + '/releases/latest', { headers: ghHeaders() });
+          if (!res.ok) return;
+          const info = AF_UTILS.pickLatestApkAsset(await res.json());
+          if (info) relMap[r.name] = info;
+        } catch {}
+      }));
+      if (Object.keys(relMap).length) {
+        try { localStorage.setItem(LS_REL_CACHE, JSON.stringify({ ts: Date.now(), map: relMap })); } catch {}
+        applyReleasesToCards(relMap);
+      }
+    }
+
     function getCachedCiMap() {
       try {
         const raw = localStorage.getItem(LS_CI_CACHE);
@@ -404,7 +503,7 @@
       await Promise.all(targets.map(async (r) => {
         const fallbackUrl = 'https://github.com/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name) + '/actions';
         try {
-          const res = await fetch('https://api.github.com/repos/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name) + '/actions/runs?per_page=1');
+          const res = await fetch('https://api.github.com/repos/' + DEFAULT_OWNER + '/' + encodeURIComponent(r.name) + '/actions/runs?per_page=1', { headers: ghHeaders() });
           if (!res.ok) {
             ciMap[r.name] = { cls: 'info', label: res.status === 403 ? 'RATE LIM' : 'CI —', url: fallbackUrl };
             return;
@@ -468,6 +567,7 @@
           '</div>' +
           '<div class="btn-row" style="margin-top:2px;">' +
             '<a class="btn primary sm" style="flex:1;" href="' + meta.primaryUrl + '" target="_blank" rel="noopener">' + meta.primaryLabel + '</a>' +
+            (meta.kind === 'native' ? '<a class="btn cyan sm" data-apk-repo="' + escapeHtml(r.name) + '" href="' + meta.primaryUrl + '" target="_blank" rel="noopener" style="display:none;">APK ↓</a>' : '') +
             '<a class="btn sm" href="' + actionsUrl + '" target="_blank" rel="noopener">Actions</a>' +
             '<a class="btn sm" href="' + repoUrl + '" target="_blank" rel="noopener">Repo</a>' +
           '</div>';
@@ -475,6 +575,8 @@
       });
       const cachedCi = getCachedCiMap();
       if (cachedCi) applyCiMapToCards(cachedCi);
+      const cachedRel = getCachedReleasesMap();
+      if (cachedRel) applyReleasesToCards(cachedRel);
     }
 
     async function loadFleet(force) {
@@ -484,15 +586,17 @@
           const cached = JSON.parse(cachedRaw);
           if (cached && Array.isArray(cached.repos) && (Date.now() - cached.ts) < FLEET_TTL_MS) {
             renderFleetCards(cached.repos, 'Cached ' + fmtRel(new Date(cached.ts).toISOString()));
+            loadAndroidReleases(cached.repos, false);
             return;
           }
         }
-        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=100&sort=updated');
+        const res = await fetch('https://api.github.com/users/' + DEFAULT_OWNER + '/repos?per_page=100&sort=updated', { headers: ghHeaders() });
         if (res.ok) {
           const repos = await res.json();
           if (Array.isArray(repos) && repos.length) {
             localStorage.setItem(LS_FLEET_CACHE, JSON.stringify({ ts: Date.now(), repos }));
             renderFleetCards(repos, 'Live GitHub');
+            loadAndroidReleases(repos, force);
             return;
           }
         }
@@ -608,7 +712,7 @@
         return pagesRunCache.data;
       }
       try {
-        const res = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repoName) + '/actions/runs?per_page=1');
+        const res = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repoName) + '/actions/runs?per_page=1', { headers: ghHeaders() });
         if (!res.ok) return pagesRunCache.key === cacheKey ? pagesRunCache.data : null;
         const json = await res.json();
         const r = (json.workflow_runs || [])[0];
@@ -1093,7 +1197,7 @@
       if (!cfg.token) { $('settings-modal').classList.add('open'); return; }
       const jobType = $('sel-job-type').value;
       const limit = Math.max(1, Math.min(50, Number($('inp-job-limit').value) || 5));
-      if (!confirm('Dispatch up to ' + limit + ' "' + jobType + '" jobs to Cloud Run?')) return;
+      if (!(await askInlineConfirm('Dispatch up to ' + limit + ' "' + jobType + '" jobs to Cloud Run?'))) return;
       const btn = $('btn-dispatch-jobs');
       btn.disabled = true;
       $('dispatch-feedback').textContent = 'Dispatching ' + limit + ' ' + jobType + ' jobs...';
@@ -1107,6 +1211,7 @@
         $('dispatch-feedback').textContent = data.ok
           ? ('Dispatched (' + jobType + ', limit ' + limit + ') at ' + fmtTime())
           : ('Error: ' + (data.error || 'Dispatch failed'));
+        showToast(data.ok ? 'Dispatched ' + jobType + ' batch' : (data.error || 'Dispatch failed'), data.ok ? 'ok' : 'err');
         fetchMemoryReport();
       } catch (err) {
         $('dispatch-feedback').textContent = 'Failed: ' + (err.message || err);
@@ -1178,7 +1283,7 @@
         if (!cfg.token) { $('settings-modal').classList.add('open'); return; }
         const action = btn.getAttribute('data-op');
         const label = btn.getAttribute('data-label');
-        if (!confirm('Run "' + label + '" (' + action + ') on AI Memory App?')) return;
+        if (!(await askInlineConfirm('Run "' + label + '" on AI Memory App?'))) return;
         btn.disabled = true;
         $('op-feedback').textContent = 'Running ' + action + '...';
         appendTerminal('SYSTEM', 'Dispatched AI Memory action: ' + action);
@@ -1190,6 +1295,7 @@
           });
           const data = await res.json().catch(() => ({ ok: res.ok }));
           $('op-feedback').textContent = data.ok ? ('Completed: ' + label + ' at ' + fmtTime()) : ('Error: ' + (data.error || 'Failed'));
+          showToast(data.ok ? 'Completed: ' + label : (data.error || 'Action failed'), data.ok ? 'ok' : 'err');
           fetchMemoryReport();
         } catch (err) {
           $('op-feedback').textContent = 'Request failed: ' + (err && err.message ? err.message : err);
@@ -1275,6 +1381,7 @@
       const cfg = getConfig();
       $('inp-url').value = cfg.url;
       $('inp-token').value = cfg.token;
+      $('inp-gh-pat').value = localStorage.getItem(LS_GH_PAT) || '';
       $('inp-pat-expiry').value = localStorage.getItem(LS_PAT_EXPIRY) || '';
       $('settings-modal').classList.add('open');
     });
@@ -1283,8 +1390,9 @@
       if (e.target === $('settings-modal')) $('settings-modal').classList.remove('open');
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && $('settings-modal').classList.contains('open')) {
-        $('settings-modal').classList.remove('open');
+      if (e.key === 'Escape') {
+        if ($('settings-modal').classList.contains('open')) $('settings-modal').classList.remove('open');
+        else if ($('confirm-bar').classList.contains('show')) closeInlineConfirm(false);
       }
     });
     document.addEventListener('visibilitychange', () => {
@@ -1298,11 +1406,13 @@
       const url = $('inp-url').value.trim() || DEFAULT_EXEC_URL;
       localStorage.setItem(LS_URL, url);
       localStorage.setItem(LS_TOKEN, $('inp-token').value.trim());
+      localStorage.setItem(LS_GH_PAT, $('inp-gh-pat').value.trim());
       localStorage.setItem(LS_PAT_EXPIRY, $('inp-pat-expiry').value.trim());
       $('btn-native-ui').href = url + '?action=ui';
       $('settings-modal').classList.remove('open');
       renderPatExpiryBanner();
-      appendTerminal('SYSTEM', 'Saved AI Memory App credentials. Syncing all tabs...');
+      showToast('Settings saved — syncing...', 'ok');
+      appendTerminal('SYSTEM', 'Saved credentials. Syncing all tabs...');
       fetchPatchStatus(false);
       fetchMemoryReport();
       loadFleet(false);
@@ -1316,7 +1426,7 @@
     if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
     activateTab(localStorage.getItem(LS_TAB) || 'tab-factory');
     $('btn-native-ui').href = getConfig().url + '?action=ui';
-    appendTerminal('SYSTEM', 'App Factory v1.3.1 initialized (AI Memory App v5.3).');
+    appendTerminal('SYSTEM', 'App Factory v1.4.0 initialized (AI Memory App v5.3).');
     loadFleet(false);
     if (getConfig().token) {
       fetchPatchStatus(false);

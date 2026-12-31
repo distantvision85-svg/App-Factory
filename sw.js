@@ -1,4 +1,4 @@
-const CACHE_NAME = 'app-factory-pwa-v1.3.1';
+const CACHE_NAME = 'app-factory-pwa-v1.4.0';
 const SHELL = [
   './',
   './index.html',
