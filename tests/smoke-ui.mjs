@@ -46,10 +46,10 @@ try {
   await page.waitForSelector('.app-card', { timeout: 5000 });
 
   const heading = await page.textContent('h1');
-  assert.ok(heading && heading.includes('v1.4.0'), `Unexpected heading: ${heading}`);
+  assert.ok(heading && heading.includes('v1.4.1'), `Unexpected heading: ${heading}`);
 
   const cardCount = await page.locator('.app-card').count();
-  assert.equal(cardCount, 14, `Expected 12 fallback fleet cards, got ${cardCount}`);
+  assert.equal(cardCount, 14, `Expected 14 fallback fleet cards, got ${cardCount}`);
 
   const ultraAmpVisible = await page.locator('.app-name', { hasText: 'Ultra-Amp' }).count();
   assert.equal(ultraAmpVisible, 1, 'Expected Ultra-Amp card in fleet grid');

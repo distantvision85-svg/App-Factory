@@ -12,7 +12,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>App Factory <span class="ver-tag">v1.4.0</span></h1>
+      <h1>App Factory <span class="ver-tag">v1.4.1</span></h1>
       <p id="poll-meta">Fleet • Patch Pipeline • AI Memory</p>
     </div>
     <div class="header-actions">
@@ -48,7 +48,7 @@
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-val" id="cr-status">—</div><div class="kpi-lbl">API Health</div></div>
           <div class="kpi"><div class="kpi-val" id="cr-workers">—</div><div class="kpi-lbl">Workers</div></div>
-          <div class="kpi"><div class="kpi-val" id="fleet-count">9</div><div class="kpi-lbl">Fleet Apps</div></div>
+          <div class="kpi"><div class="kpi-val" id="fleet-count">12</div><div class="kpi-lbl">Fleet Apps</div></div>
         </div>
         <div class="chip-row" id="cr-engines"></div>
         <div class="btn-row">
@@ -184,7 +184,7 @@
           <button class="btn sm" id="btn-load-index">Load Index</button>
         </div>
         <div class="form-row">
-          <input id="inp-model-search" class="input-sm" type="search" placeholder="Filter 682 models (e.g. aa_prosport, ruger)..." />
+          <input id="inp-model-search" class="input-sm" type="search" placeholder="Filter models (e.g. aa_prosport, ruger)..." />
         </div>
         <div class="item-list" id="catalog-results" style="margin-top:10px;">
           <div class="item-sub">Tap "Load Index" or start typing after connecting to search models.</div>
@@ -226,7 +226,7 @@
     <button class="nav-btn" data-tab="tab-memory"><span class="nav-ico">🧠</span><span>AI Memory</span></button>
   </nav>
 
-  <!-- Inline Confirmation Bar & Toast (v1.4.0) -->
+  <!-- Inline Confirmation Bar & Toast (v1.4.1) -->
   <div class="confirm-bar" id="confirm-bar" role="alertdialog" aria-live="polite">
     <span class="confirm-msg" id="confirm-msg">Confirm action?</span>
     <div style="display:flex;gap:6px;flex:0 0 auto;">
@@ -753,10 +753,8 @@
       }
 
       const hasActiveWork = inflight.length > 0 || pending.length > 0;
-      const pagesRun = targetRepo ? await fetchPublicPagesRun(owner, targetRepo, hasActiveWork) : null;
-      const targetMeta = targetRepo ? AF_UTILS.classifyRepo({ name: targetRepo }, { owner, cloudRunHealthUrl: CLOUD_RUN_HEALTH_URL, execUrl: getConfig().url }) : null;
-      const pagesUrl = targetMeta ? targetMeta.primaryUrl : '';
-      const deployStepName = targetMeta ? (targetMeta.kind === 'native' ? 'Android Release' : (targetMeta.kind === 'backend' ? 'Backend Deploy' : 'GitHub Pages Deploy')) : 'GitHub Pages Deploy';
+      const targetMeta0 = targetRepo ? AF_UTILS.classifyRepo({ name: targetRepo }, { owner, cloudRunHealthUrl: CLOUD_RUN_HEALTH_URL, execUrl: getConfig().url }) : null;
+      let pagesUrl = targetMeta0 ? targetMeta0.primaryUrl : '';
       const latestResolvedTs = Object.keys(repos).reduce((best, k) => {
         const r = repos[k];
         if (r && r.status === 'RESOLVED' && (r.updated_at || '') > best) return r.updated_at || '';
@@ -769,6 +767,13 @@
         return true;
       });
       const hasOpenErr = openErrKeys.length > 0;
+      if (hasOpenErr && inflight.length === 0 && pending.length === 0) {
+        targetRepo = openErrKeys[0];
+      }
+      const targetMeta = targetRepo ? AF_UTILS.classifyRepo({ name: targetRepo }, { owner, cloudRunHealthUrl: CLOUD_RUN_HEALTH_URL, execUrl: getConfig().url }) : null;
+      pagesUrl = targetMeta ? targetMeta.primaryUrl : '';
+      const deployStepName = targetMeta ? (targetMeta.kind === 'native' ? 'Android Release' : (targetMeta.kind === 'backend' ? 'Backend Deploy' : 'GitHub Pages Deploy')) : 'GitHub Pages Deploy';
+      const pagesRun = targetRepo ? await fetchPublicPagesRun(owner, targetRepo, hasActiveWork) : null;
 
       let state = 'idle';
       let percent = latestRepo ? 100 : 0;
@@ -1403,19 +1408,31 @@
       }
     });
     $('btn-save-settings').addEventListener('click', () => {
-      const url = $('inp-url').value.trim() || DEFAULT_EXEC_URL;
+      const rawUrl = $('inp-url').value.trim();
+      const url = rawUrl || DEFAULT_EXEC_URL;
+      if (!AF_UTILS.isSafeHttpsUrl(url)) {
+        showToast('Web App URL must start with https://', 'err');
+        return;
+      }
+      const prevPat = (localStorage.getItem(LS_GH_PAT) || '').trim();
+      const nextPat = $('inp-gh-pat').value.trim();
+      const patChanged = prevPat !== nextPat;
       localStorage.setItem(LS_URL, url);
       localStorage.setItem(LS_TOKEN, $('inp-token').value.trim());
-      localStorage.setItem(LS_GH_PAT, $('inp-gh-pat').value.trim());
+      localStorage.setItem(LS_GH_PAT, nextPat);
       localStorage.setItem(LS_PAT_EXPIRY, $('inp-pat-expiry').value.trim());
+      if (patChanged) {
+        try { localStorage.removeItem(LS_CI_CACHE); localStorage.removeItem(LS_REL_CACHE); } catch {}
+      }
       $('btn-native-ui').href = url + '?action=ui';
       $('settings-modal').classList.remove('open');
       renderPatExpiryBanner();
       showToast('Settings saved — syncing...', 'ok');
-      appendTerminal('SYSTEM', 'Saved credentials. Syncing all tabs...');
+      appendTerminal('SYSTEM', patChanged ? 'Saved credentials (GitHub PAT updated — refreshing caches)...' : 'Saved credentials. Syncing all tabs...');
       fetchPatchStatus(false);
       fetchMemoryReport();
-      loadFleet(false);
+      loadFleet(patChanged);
+      if (patChanged) loadFleetCiStatus(lastFleetRepos, true);
     });
 
     // Init
@@ -1426,7 +1443,7 @@
     if (localStorage.getItem(LS_THEME) === '1') document.body.classList.add('daylight');
     activateTab(localStorage.getItem(LS_TAB) || 'tab-factory');
     $('btn-native-ui').href = getConfig().url + '?action=ui';
-    appendTerminal('SYSTEM', 'App Factory v1.4.0 initialized (AI Memory App v5.3).');
+    appendTerminal('SYSTEM', 'App Factory v1.4.1 initialized.');
     loadFleet(false);
     if (getConfig().token) {
       fetchPatchStatus(false);

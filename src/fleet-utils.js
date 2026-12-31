@@ -1,14 +1,24 @@
-// Pure, testable fleet & formatting helpers for App Factory PWA (v1.4.0)
+// Pure, testable fleet & formatting helpers for App Factory PWA (v1.4.1)
 (function (rootScope) {
   'use strict';
 
-  const APP_VERSION = 'v1.4.0';
+  const APP_VERSION = 'v1.4.1';
   const KNOWN_APPS = [
     'App-Factory', 'Insulation-Pro', 'Aegis-Paws', 'Distant-Vision-Global',
     'BC-Agate-Explorer', 'Bead-Wizard', 'RockID-Pro', 'MultiAxis-Cam', 'gun-smith-studio'
   ];
   const BACKEND_REPOS = ['ai-memory-app', 'apps-backend'];
   const NATIVE_REPOS = ['Ultra-Amp', 'Hall-of-Echoes', 'Ringer-Factory'];
+
+  function isSafeHttpsUrl(raw) {
+    if (!raw || typeof raw !== 'string') return false;
+    try {
+      const u = new URL(raw.trim());
+      return u.protocol === 'https:' && Boolean(u.hostname);
+    } catch {
+      return false;
+    }
+  }
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, (c) => (
@@ -137,6 +147,7 @@
     BACKEND_REPOS,
     NATIVE_REPOS,
     isNativeRepo,
+    isSafeHttpsUrl,
     escapeHtml,
     fmtRel,
     filterFleetRepos,

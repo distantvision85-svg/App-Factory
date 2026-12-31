@@ -74,7 +74,7 @@ test('PWA manifest, service worker, index.html, and weekly Dependabot contracts 
   assert.equal(manifest.icons.length, 4);
 
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("app-factory-pwa-v1.4.0"));
+  assert.ok(sw.includes(`app-factory-pwa-${utils.APP_VERSION}`), 'sw.js CACHE_NAME must stay in sync with APP_VERSION');
   assert.ok(sw.includes('./styles.css'));
   assert.ok(sw.includes('./src/fleet-utils.js'));
   assert.ok(sw.includes('resp.ok'));
@@ -83,7 +83,7 @@ test('PWA manifest, service worker, index.html, and weekly Dependabot contracts 
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.ok(html.includes('./styles.css'));
   assert.ok(html.includes('./src/fleet-utils.js'));
-  assert.ok(html.includes('v1.4.0'));
+  assert.ok(html.includes(utils.APP_VERSION));
   assert.ok(!html.includes('v1.2.3') && !html.includes('v1.2.4'));
 
   const dependabot = fs.readFileSync(path.join(root, '.github', 'dependabot.yml'), 'utf8');
@@ -108,5 +108,13 @@ test('pickLatestApkAsset extracts APK download metadata cleanly', () => {
   const noApk = utils.pickLatestApkAsset({ tag_name: 'v1.0.0', html_url: 'https://example.com/rel', assets: [] });
   assert.equal(noApk.isApk, false);
   assert.equal(noApk.url, 'https://example.com/rel');
-  assert.equal(utils.pickLatestApkAsset(null), null);
+    assert.equal(utils.pickLatestApkAsset(null), null);
+});
+
+test('isSafeHttpsUrl allows https URLs and rejects unsafe schemes', () => {
+  assert.equal(utils.isSafeHttpsUrl('https://script.google.com/macros/s/abc/exec'), true);
+  assert.equal(utils.isSafeHttpsUrl('javascript:alert(1)'), false);
+  assert.equal(utils.isSafeHttpsUrl('http://example.com'), false);
+  assert.equal(utils.isSafeHttpsUrl('not-a-url'), false);
+  assert.equal(utils.isSafeHttpsUrl(''), false);
 });
